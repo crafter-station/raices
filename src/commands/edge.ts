@@ -138,8 +138,7 @@ function handleAdd(args: ParsedArgs, outOpts: OutputOptions): number {
 
   const controlSummary = asString(params.controlSummary);
   const controlStatusRaw = asString(params.controlStatus)?.toLowerCase() as
-    | ControlStatus
-    | undefined;
+    ControlStatus | undefined;
   if (controlSummary && !controlStatusRaw) {
     throw new AppError("CONTROL_STATUS_REQUIRED", {
       name: "ControlStatusRequiredError",

@@ -103,7 +103,7 @@ describe("contract & schema parity", () => {
   test("schema supports bare, positional, `schema get <op>` and `--operation <op>` with zero ANSI", async () => {
     const res = await captureRun(["schema", "--json"]);
     expect(res.code).toBe(0);
-    // biome-ignore lint/suspicious/noControlCharactersInRegex: assert zero ANSI in JSON mode
+    // eslint-disable-next-line no-control-regex -- assert zero ANSI in JSON mode
     expect(/\x1b\[/.test(res.stdout)).toBe(false);
     const parsed = JSON.parse(res.stdout);
     expect(parsed.version).toBe(1);

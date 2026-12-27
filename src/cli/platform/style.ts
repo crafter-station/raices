@@ -61,7 +61,7 @@ export const faint = (t: string, stream: "stdout" | "stderr" = "stdout"): string
  * TTY, so `shouldColor()` returns false and the escapes are never there.
  */
 export function visibleWidth(text: string): number {
-  // biome-ignore lint/suspicious/noControlCharactersInRegex: measuring without ANSI is the point
+  // eslint-disable-next-line no-control-regex -- measuring without ANSI is the point
   return text.replace(/\x1b\[[0-9;]*m/g, "").length;
 }
 
@@ -86,7 +86,7 @@ export function padStartVisible(text: string, width: number): string {
  */
 export function truncateVisible(text: string, width: number): string {
   if (visibleWidth(text) <= width) return text;
-  // biome-ignore lint/suspicious/noControlCharactersInRegex: see visibleWidth
+  // eslint-disable-next-line no-control-regex -- see visibleWidth
   const plain = text.replace(/\x1b\[[0-9;]*m/g, "");
   return width <= 1 ? plain.slice(0, width) : `${plain.slice(0, width - 1)}…`;
 }

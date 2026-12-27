@@ -19,7 +19,7 @@ describe("compiled Node artifact (dist/cli.js) end-to-end", () => {
     expect(existsSync(CLI_DIST)).toBe(true);
     const res = runNodeCli(["--json", "tree", "audit", "--dir", DEMO_DIR]);
     expect(res.status).toBe(0);
-    // biome-ignore lint/suspicious/noControlCharactersInRegex: verify zero ANSI in piped stdout
+    // eslint-disable-next-line no-control-regex -- verify zero ANSI in piped stdout
     expect(/\x1b\[/.test(res.stdout)).toBe(false);
     const body = JSON.parse(res.stdout);
     expect(body.ok).toBe(true);
@@ -31,7 +31,7 @@ describe("compiled Node artifact (dist/cli.js) end-to-end", () => {
   test("human mode with NO_COLOR renders clean ASCII tree and zero ANSI", () => {
     const res = runNodeCli(["tree", "status", "--dir", DEMO_DIR], { NO_JSON: "1", NO_COLOR: "1" });
     expect(res.status).toBe(0);
-    // biome-ignore lint/suspicious/noControlCharactersInRegex: verify NO_COLOR strips ANSI
+    // eslint-disable-next-line no-control-regex -- verify NO_COLOR strips ANSI
     expect(/\x1b\[/.test(res.stdout)).toBe(false);
     expect(res.stdout).toContain("Familia Valdivia Mendoza");
     expect(res.stdout).toContain("P-001");
