@@ -1,10 +1,10 @@
 {
   "name": "@crafter/raices",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Tu árbol genealógico con tu agente de IA. Cada dato con su partida. CLI agent-first y Skill hechas para los apellidos y archivos de LATAM.",
   "license": "MIT",
   "author": "Railly Hugo",
-  "homepage": "https://github.com/crafter-station/raices#readme",
+  "homepage": "https://raices.crafter.run",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/crafter-station/raices.git"

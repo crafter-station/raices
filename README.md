@@ -27,11 +27,11 @@
 </p>
 
 <p>
-  <a href="https://www.npmjs.com/package/@crafter/raices"><img src="https://img.shields.io/npm/v/@crafter/raices?style=flat-square&label=npm&color=1746A2" alt="npm version" /></a>
-  <a href="https://github.com/crafter-station/raices/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/crafter-station/raices/ci.yml?style=flat-square&label=CI&color=191D24" alt="CI" /></a>
-  <a href="https://github.com/crafter-station/raices/releases"><img src="https://img.shields.io/github/v/release/crafter-station/raices?style=flat-square&label=release&color=191D24" alt="GitHub release" /></a>
-  <a href="https://github.com/crafter-station/raices/blob/main/LICENSE"><img src="https://img.shields.io/github/license/crafter-station/raices?style=flat-square&color=191D24" alt="MIT license" /></a>
-  <img src="https://img.shields.io/badge/deps-0%20runtime-191D24?style=flat-square" alt="0 runtime dependencies" />
+  <a href="https://www.npmjs.com/package/@crafter/raices"><img src="https://raw.githubusercontent.com/crafter-station/raices/main/assets/badges/npm.svg" alt="npm v0.1.2" height="20" /></a>
+  <a href="https://github.com/crafter-station/raices/actions/workflows/ci.yml"><img src="https://github.com/crafter-station/raices/actions/workflows/ci.yml/badge.svg" alt="CI" height="20" /></a>
+  <a href="https://www.npmjs.com/package/@crafter/raices"><img src="https://raw.githubusercontent.com/crafter-station/raices/main/assets/badges/provenance.svg" alt="OIDC Provenance" height="20" /></a>
+  <a href="https://github.com/crafter-station/raices/blob/main/LICENSE"><img src="https://raw.githubusercontent.com/crafter-station/raices/main/assets/badges/license.svg" alt="MIT license" height="20" /></a>
+  <img src="https://raw.githubusercontent.com/crafter-station/raices/main/assets/badges/deps.svg" alt="0 runtime dependencies" height="20" />
 </p>
 
 </div>
