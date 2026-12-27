@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="134" height="22" role="img" aria-label="provenance: OIDC">
-  <rect width="84" height="22" fill="#515862"/>
-  <rect x="84" width="50" height="22" fill="#1746A2"/>
-  <g fill="#FCFBF5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="11" font-weight="600">
+  <rect width="84" height="22" fill="#24334D"/>
+  <rect x="84" width="50" height="22" fill="#1F5494"/>
+  <g fill="#FBF9F4" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="11" font-weight="600">
     <text x="42" y="15">provenance</text>
     <text x="109" y="15">OIDC</text>
   </g>

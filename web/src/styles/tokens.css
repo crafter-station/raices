@@ -1,39 +1,59 @@
-/* Single source of truth for typography, palette, chapter worlds, and the ONE easing family */
+/* Peruvian archival palette lifted directly from crafter-research/leyes-pe + ONE easing family */
 :root {
-  --bg: #ecebe5;
-  --surface: #fcfbf5;
-  --ink: #191d24;
-  --muted: #515862;
-  --hairline: rgba(25, 29, 36, 0.14);
-  --accent: #1746a2;
+  /* leyes-pe Peruvian Republican & Archival palette */
+  --pe-carmine: #c21e48;
+  --pe-carmine-deep: #9e0d35;
+  --pe-gold: #f5b727;
+  --pe-gold-text: #94610e;
+  --pe-gold-wash: #fef2dc;
+  --pe-gold-sel: #fde5ba;
+  --pe-indigo: #1f5494;
+  --pe-indigo-deep: #0a4181;
+  --pe-indigo-band: #032c64;
 
-  --carbon: #173675;
-  --carbon-deep: #102755;
-  --paper-edge: #cbcdc9;
-  --copy-surface: #f7f9fa;
-  --contact-shadow: rgba(25, 29, 36, 0.11);
+  /* Core semantic surfaces */
+  --bg: #fbf9f4;
+  --surface: #ffffff;
+  --surface-warm: #f3efe6;
+  --ink: #0b1b38;
+  --ink-2: #24334d;
+  --muted: #58667d;
+  --hairline: #e2ddd2;
+  --hairline-strong: #c8c1b3;
+
+  /* Semantic accents */
+  --accent: var(--pe-carmine);
+  --brand-indigo: var(--pe-indigo);
+  --carbon: var(--pe-indigo-band);
+  --carbon-mid: var(--pe-indigo-deep);
+  --paper-edge: #d8d1c2;
+  --copy-surface: #f5f8fc;
+  --contact-shadow: rgba(11, 27, 56, 0.1);
 
   /* Chapter color worlds */
-  --world-hero: #ecebe5;
-  --world-ch1: #f1eee6;
-  --world-ch2: #dfe3e4;
-  --world-ch3: #f5f4ec;
-  --world-ch4: #20252d;
-  --world-ch5: #e4e8ec;
-  --world-guide: #ecebe5;
+  --world-hero: #fbf9f4;
+  --world-ch1: #f3efe6;
+  --world-ch2: #eef3f8;
+  --world-ch3: #fdf7eb;
+  --world-ch4: #03193c;
+  --world-ch5: #ecf1f7;
+  --world-guide: #fbf9f4;
 
-  --ink-on-dark: #f7f6ef;
-  --muted-on-dark: #bcc3cc;
-  --hairline-on-dark: rgba(247, 246, 239, 0.18);
+  /* Dark consultation table tokens (leyes-pe --code-bg #03193c) */
+  --ink-on-dark: #f7faff;
+  --muted-on-dark: #9cb4d6;
+  --hairline-on-dark: rgba(157, 199, 253, 0.22);
+  --accent-on-dark: #f5b727;
+  --carmine-on-dark: #ff6b8b;
 
   /* Typography */
   --font-display: var(--font-newsreader), Georgia, "Times New Roman", serif;
   --font-body: var(--font-archivo), system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, SFMono-Regular, monospace;
 
-  --fs-hero: clamp(3.25rem, 6.4vw, 6.25rem);
+  --fs-hero: clamp(3.5rem, 6.9vw, 6.75rem);
   --fs-chapter: clamp(2.5rem, 5.1vw, 4.75rem);
-  --fs-surname: clamp(4.25rem, 10.2vw, 9.25rem);
+  --fs-surname: clamp(3.6rem, 6.4vw, 6.35rem);
   --fs-body: 1rem;
   --fs-label: 0.6875rem;
 
@@ -41,9 +61,9 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-inout: cubic-bezier(0.65, 0, 0.35, 1);
 
-  --d-hover: 240ms;
-  --d-fold: 640ms;
-  --d-reveal: 840ms;
+  --d-hover: 220ms;
+  --d-fold: 620ms;
+  --d-reveal: 820ms;
 
   /* Scrubbed progress custom properties (strictly namespaced --t-*) */
   --t-letter: 0;

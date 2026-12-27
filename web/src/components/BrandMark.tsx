@@ -8,13 +8,13 @@ type BrandMarkProps = SVGProps<SVGSVGElement> & {
 
 /**
  * Exact 24x24 two-leaf "r" emblem:
- * Original shoulder (radii 15/9) + carbon copy shoulder (radii 7/2),
+ * Original shoulder (radii 15/9, deep Peruvian ink) + copy shoulder (radii 7/2, Peruvian carmine / indigo),
  * concentric around (17, 18) with a 2-unit reserve between leaves.
  */
 export function BrandMark({
   bicolor = false,
   primaryFill = "currentColor",
-  copyFill = "var(--accent)",
+  copyFill = "var(--pe-carmine)",
   ...props
 }: BrandMarkProps) {
   return (
@@ -46,7 +46,7 @@ export function GiantWordmark() {
         <BrandMark
           bicolor
           primaryFill="var(--ink)"
-          copyFill="var(--accent)"
+          copyFill="var(--pe-carmine)"
           className="h-[0.51em] w-[0.51em] shrink-0"
           style={{ transform: "translateY(0.015em)" }}
           aria-hidden="true"
