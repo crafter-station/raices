@@ -333,13 +333,17 @@ export function renderAlignedTable(
   return [headerLine.trimEnd(), sepLine, ...bodyLines].join("\n");
 }
 
-export async function promptInteractiveConsent(question: string): Promise<string> {
-  if (!process.stdin.isTTY || !process.stderr.isTTY) {
+export async function promptInteractiveConsent(
+  question: string,
+  opts: { nonInteractive?: boolean; reason?: string; hint?: string } = {},
+): Promise<string> {
+  if (opts.nonInteractive || !process.stdin.isTTY || !process.stderr.isTTY) {
     throw new AppError("TTY_CONSENT_REQUIRED", {
       name: "TtyConsentRequiredError",
       human:
-        "Esta acción expone datos de personas vivas y exige confirmación humana en una TTY real.",
-      hint: "Ejecuta el comando directamente en tu terminal o quita `--include-living` para exportar redactado.",
+        opts.reason ??
+        "Esta acción exige confirmación humana interactiva en una TTY real (sin `--json`).",
+      hint: opts.hint ?? "Ejecuta el comando directamente en tu terminal sin `--json`.",
       exitCode: 2,
     });
   }

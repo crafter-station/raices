@@ -296,6 +296,12 @@ async function handleExport(args: ParsedArgs, outOpts: OutputOptions): Promise<n
   if (includeLiving && !dryRun) {
     const answer = await promptInteractiveConsent(
       "ADVERTENCIA: vas a exportar nombres de personas VIVAS. Escribe INCLUIR VIVOS para confirmar: ",
+      {
+        nonInteractive: Boolean(outOpts.json),
+        reason:
+          "Esta acción expone datos de personas vivas y exige confirmación humana interactiva en una TTY real (sin `--json`).",
+        hint: "Ejecuta el comando en tu terminal sin `--json` o quita `--include-living` para exportar redactado.",
+      },
     );
     if (answer !== "INCLUIR VIVOS") {
       throw new AppError("CONSENT_DECLINED", {

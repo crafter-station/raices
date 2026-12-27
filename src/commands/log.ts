@@ -274,6 +274,12 @@ async function handlePace(args: ParsedArgs, outOpts: OutputOptions): Promise<num
   if (action === "clear" && !dryRun) {
     const answer = await promptInteractiveConsent(
       `Confirmación humana para reabrir ${host}. Escribe REABRIR para confirmar: `,
+      {
+        nonInteractive: Boolean(outOpts.json),
+        reason:
+          "Reabrir un host bloqueado exige confirmación humana interactiva en una TTY real (sin `--json`).",
+        hint: `Ejecuta \`raices log pace --host ${host} --action clear\` directamente en tu terminal sin \`--json\`.`,
+      },
     );
     if (answer !== "REABRIR") {
       throw new AppError("CONSENT_DECLINED", {
