@@ -193,7 +193,7 @@ export function computeEdgeGrade(
     return { grade: "G0", reasons };
   }
 
-  let grade: Grade = "G0";
+  let grade: Grade;
   if (hasReadImageDirect) {
     grade = "G3";
   } else if (hasIndexOrGazette) {

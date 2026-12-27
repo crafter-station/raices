@@ -6,8 +6,10 @@
     "dev": "next dev --port 3417",
     "build": "next build",
     "start": "next start --port 3417",
-    "typecheck": "tsc --noEmit",
-    "lint": "biome check src"
+    "typecheck": "bun check --no-script",
+    "lint": "bun lint src",
+    "format": "bun fmt src",
+    "format:check": "bun fmt src --check"
   },
   "dependencies": {
     "gsap": "3.14.2",
@@ -17,7 +19,6 @@
     "react-dom": "19.2.4"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.4.12",
     "@tailwindcss/postcss": "4.1.18",
     "@types/node": "22.19.1",
     "@types/react": "19.2.10",
