@@ -1,0 +1,146 @@
+@import "tailwindcss";
+@import "../styles/tokens.css";
+
+@layer base {
+  html {
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    scroll-behavior: auto;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100svh;
+    background-color: var(--bg);
+    color: var(--ink);
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background-color: var(--accent);
+    color: var(--surface);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+}
+
+.font-mono-label {
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  line-height: 1.36;
+  letter-spacing: 0.065em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+.font-mono-code {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Editorial hairlines */
+.rule-hairline {
+  border-color: var(--hairline);
+}
+
+.rule-hairline-dark {
+  border-color: var(--hairline-on-dark);
+}
+
+/* Fixed viewport-sized color world backdrops (opacity-only, zero body repaint) */
+.world-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  transition: opacity var(--d-reveal) var(--ease-inout);
+  will-change: opacity;
+}
+
+/* Tactile paper folio resting physically on a lit desk (never floating in a void) */
+.folio-sheet {
+  background-color: var(--surface);
+  border: 1px solid var(--paper-edge);
+  box-shadow:
+    -1px -1px 0 rgba(255, 255, 255, 0.72),
+    2px 3px 0 var(--contact-shadow),
+    10px 14px 28px rgba(25, 29, 36, 0.08);
+  background-image:
+    radial-gradient(circle at 12% 8%, rgba(255, 255, 255, 0.55), transparent 55%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(25, 29, 36, 0.012) 0px,
+      rgba(25, 29, 36, 0.012) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+}
+
+.folio-copy-sheet {
+  background-color: var(--copy-surface);
+  border: 1px solid #c3cbd3;
+  box-shadow:
+    1px 2px 0 rgba(23, 54, 117, 0.14),
+    8px 12px 24px rgba(25, 29, 36, 0.07);
+  background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.65), rgba(23, 70, 162, 0.025));
+}
+
+.carbon-sheet {
+  background-color: var(--carbon);
+  background-image:
+    linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.11) 0%,
+      transparent 42%,
+      rgba(16, 39, 85, 0.45) 100%
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255, 255, 255, 0.025) 0px,
+      rgba(255, 255, 255, 0.025) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+  box-shadow: 4px 8px 18px rgba(16, 39, 85, 0.28);
+}
+
+/* Interactive controls: one easing family only */
+.raices-btn {
+  transition:
+    background-color var(--d-hover) var(--ease-out),
+    color var(--d-hover) var(--ease-out),
+    border-color var(--d-hover) var(--ease-out),
+    transform var(--d-hover) var(--ease-out);
+}
+
+.raices-fold {
+  transition:
+    transform var(--d-fold) var(--ease-out),
+    opacity var(--d-fold) var(--ease-out),
+    clip-path var(--d-fold) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .world-backdrop,
+  .raices-btn,
+  .raices-fold {
+    transition-duration: 0.01ms;
+  }
+}

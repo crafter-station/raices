@@ -1,0 +1,180 @@
+{
+  "schemaVersion": "raices-found-v1",
+  "title": "Familia Valdivia Mendoza (Demo Ficticia)",
+  "exportedAt": "2026-12-27T18:43:49.460Z",
+  "privacyMode": "public-strict",
+  "weakestLink": {
+    "edgeId": "E-001",
+    "grade": "G1",
+    "childId": "P-001",
+    "parentId": "P-002",
+    "ancestorsBehind": 3
+  },
+  "people": [
+    {
+      "id": "P-001",
+      "displayName": "Familiar vivo",
+      "sex": "F",
+      "living": true,
+      "redacted": true,
+      "confidenceBars": 5,
+      "strongestGrade": "ROOT"
+    },
+    {
+      "id": "P-002",
+      "displayName": "Familiar vivo",
+      "sex": "M",
+      "living": true,
+      "redacted": true,
+      "confidenceBars": 2,
+      "strongestGrade": "G1"
+    },
+    {
+      "id": "P-003",
+      "displayName": "Aurelio Valdivia Cardenas",
+      "sex": "M",
+      "living": false,
+      "redacted": false,
+      "paterno": "Valdivia",
+      "materno": "Cardenas",
+      "variants": [
+        "Baldivia"
+      ],
+      "birthYear": 1936,
+      "birthPlace": "Cajamarca, Peru",
+      "deathYear": 2012,
+      "deathPlace": "Trujillo, La Libertad, Peru",
+      "confidenceBars": 3,
+      "strongestGrade": "G2"
+    },
+    {
+      "id": "P-004",
+      "displayName": "Esteban Valdivia Salazar",
+      "sex": "M",
+      "living": false,
+      "redacted": false,
+      "paterno": "Valdivia",
+      "materno": "Salazar",
+      "birthYear": 1904,
+      "birthPlace": "Cajamarca, Peru",
+      "deathYear": 1982,
+      "deathPlace": "Trujillo, La Libertad, Peru",
+      "confidenceBars": 3,
+      "strongestGrade": "G2"
+    }
+  ],
+  "edges": [
+    {
+      "id": "E-001",
+      "childId": "P-001",
+      "parentId": "P-002",
+      "role": "father",
+      "kind": "biologica",
+      "grade": "G1",
+      "confidenceBars": 2,
+      "sourceIds": [
+        "S-001"
+      ],
+      "openConflicts": 0
+    },
+    {
+      "id": "E-002",
+      "childId": "P-002",
+      "parentId": "P-003",
+      "role": "father",
+      "kind": "biologica",
+      "grade": "G2",
+      "confidenceBars": 3,
+      "sourceIds": [
+        "S-002"
+      ],
+      "openConflicts": 0
+    },
+    {
+      "id": "E-003",
+      "childId": "P-003",
+      "parentId": "P-004",
+      "role": "father",
+      "kind": "biologica",
+      "grade": "G2",
+      "confidenceBars": 3,
+      "sourceIds": [
+        "S-003"
+      ],
+      "openConflicts": 0
+    }
+  ],
+  "sources": [
+    {
+      "id": "S-001",
+      "title": "Entrevista familiar con [Familiar vivo]",
+      "kind": "oral",
+      "informant": "[Familiar vivo]",
+      "act": "Entrevista inicial diciembre 2026",
+      "independenceGroup": "IG-01",
+      "date": "2026-12-20",
+      "place": "Lima, Peru"
+    },
+    {
+      "id": "S-002",
+      "title": "Sucesion Intestada de Aurelio Valdivia Cardenas (Boletin Oficial)",
+      "kind": "aviso_oficial",
+      "informant": "Notaria ficticia Trujillo",
+      "act": "Sucesion intestada 2013",
+      "independenceGroup": "IG-02",
+      "date": "2013-05-14",
+      "place": "Trujillo, Peru",
+      "quote": "[Familiar vivo] solicita sucesion intestada de su padre Aurelio Valdivia Cardenas, fallecido en 2012."
+    },
+    {
+      "id": "S-003",
+      "title": "Indice Registro Civil: defuncion de Esteban Valdivia Salazar",
+      "kind": "indice",
+      "informant": "Registro Civil (indice)",
+      "act": "Defuncion 1982 Trujillo",
+      "independenceGroup": "IG-03",
+      "date": "1982-08-03",
+      "place": "Trujillo, Peru",
+      "quote": "Esteban Valdivia Salazar, padre declarado en registro civil de su hijo Aurelio Valdivia Cardenas."
+    }
+  ],
+  "openQuestions": [
+    {
+      "personId": "P-001",
+      "personName": "Familiar vivo",
+      "generation": 1,
+      "missingRoles": [
+        "mother"
+      ]
+    },
+    {
+      "personId": "P-002",
+      "personName": "Familiar vivo",
+      "generation": 2,
+      "missingRoles": [
+        "mother"
+      ]
+    },
+    {
+      "personId": "P-003",
+      "personName": "Aurelio Valdivia Cardenas",
+      "generation": 3,
+      "missingRoles": [
+        "mother"
+      ],
+      "placeHint": "Cajamarca, Peru",
+      "yearHint": 1936
+    },
+    {
+      "personId": "P-004",
+      "personName": "Esteban Valdivia Salazar",
+      "generation": 4,
+      "missingRoles": [
+        "father",
+        "mother"
+      ],
+      "placeHint": "Cajamarca, Peru",
+      "yearHint": 1904
+    }
+  ]
+}
