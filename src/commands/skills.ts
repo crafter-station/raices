@@ -7,9 +7,8 @@ import { bold, muted } from "../cli/platform/style.js";
 import { emitSuccess, type OutputOptions, resolveMode } from "../core/envelope.js";
 import { sanitizeNextStepArg } from "../core/sanitize.js";
 import type { NextStep } from "../core/types.js";
+import { CLI_VERSION } from "../core/version.js";
 import { asBoolean, asString, asStringArray, mergeParams, renderAlignedTable } from "./helpers.js";
-
-const CLI_VERSION = "0.1.0";
 
 type SkillMeta = {
   name: string;

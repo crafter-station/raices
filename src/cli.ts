@@ -18,8 +18,9 @@ import { runTree } from "./commands/tree.js";
 import { runVerify } from "./commands/verify.js";
 import { emitError, emitSuccess, type OutputOptions } from "./core/envelope.js";
 import { reportCliCrash } from "./core/rsi-telemetry.js";
+import { CLI_VERSION } from "./core/version.js";
 
-const VERSION = "0.1.0";
+const VERSION = CLI_VERSION;
 const TAGLINE = "Tu árbol genealógico con tu agente de IA · Cada dato con su partida";
 
 const NAMESPACE_DESCRIPTIONS: Record<string, string> = {

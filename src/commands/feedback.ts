@@ -13,6 +13,7 @@ import {
 import { sanitizeNextStepArg, stripUnsafeControlChars, wrapUntrusted } from "../core/sanitize.js";
 import { resolveWorkspaceDir, withWorkspaceLock } from "../core/store.js";
 import type { NextStep, UntrustedText } from "../core/types.js";
+import { CLI_VERSION } from "../core/version.js";
 import {
   asBoolean,
   asString,
@@ -21,8 +22,6 @@ import {
   requireString,
   validateRequestedFields,
 } from "./helpers.js";
-
-const CLI_VERSION = "0.1.0";
 
 export type TaskOutcome = "blocked" | "worked_around" | "friction";
 export type FeedbackType = "data_quality" | "bug" | "friction" | "feature";

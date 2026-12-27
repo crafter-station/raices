@@ -3,6 +3,7 @@ import { auditArchive } from "./dag-checker.js";
 import { buildLivingNamePatterns, redactLivingText, redactPii } from "./sanitize.js";
 import { formatPersonName } from "./store.js";
 import type { Archive, LivingVault, Person } from "./types.js";
+import { CLI_VERSION } from "./version.js";
 
 const GEDCOM_MONTHS = [
   "JAN",
@@ -94,7 +95,7 @@ export function exportGedcom7(
   lines.push("2 VERS 7.0");
   lines.push("1 SOUR RAICES");
   lines.push("2 NAME raices CLI");
-  lines.push("2 VERS 0.1.0");
+  lines.push(`2 VERS ${CLI_VERSION}`);
   lines.push(`1 DATE ${gedcomDateToday()}`);
   lines.push("1 LANG es");
   lines.push(

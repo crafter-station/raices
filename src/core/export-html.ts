@@ -1,5 +1,6 @@
 import { exportFoundBundle } from "./export-found.js";
 import type { Archive, Grade, LivingVault } from "./types.js";
+import { CLI_VERSION } from "./version.js";
 
 function esc(value: string): string {
   return value
@@ -181,7 +182,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
 <main>
 <header>
   <h1>${esc(bundle.title)}</h1>
-  <p class="sub">Exportado con raices v0.1.0 · Modo privacidad: ${esc(bundle.privacyMode)} · ${esc(bundle.exportedAt.slice(0, 10))}</p>
+  <p class="sub">Exportado con raices v${CLI_VERSION} · Modo privacidad: ${esc(bundle.privacyMode)} · ${esc(bundle.exportedAt.slice(0, 10))}</p>
   <div class="stats">
     <div class="stat"><strong>${bundle.people.length}</strong> personas</div>
     <div class="stat"><strong>${bundle.edges.length}</strong> aristas</div>
