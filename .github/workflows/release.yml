@@ -69,13 +69,13 @@ jobs:
         if: steps.version.outputs.changed == 'true'
         run: bun run typecheck
 
-      - name: Test
-        if: steps.version.outputs.changed == 'true'
-        run: bun test
-
       - name: Build
         if: steps.version.outputs.changed == 'true'
         run: bun run build
+
+      - name: Test
+        if: steps.version.outputs.changed == 'true'
+        run: bun test
 
       - name: Verify package
         if: steps.version.outputs.changed == 'true'
