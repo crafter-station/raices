@@ -19,7 +19,7 @@ const ANSI_ESCAPE = new RegExp(
 );
 
 const ID_DOC_PATTERN =
-  /(?<![\p{L}\p{N}])(?:D\.?N\.?I\.?|L\.?E\.?|C\.?E\.?|C[eé]dula|CURP|CUIT|CUIL|RUT|C\.?C\.?)(?:\s*(?:N[°ºo]\.?|#|:|-))*\s*[A-Z0-9][A-Z0-9.-]{5,17}(?![\p{L}\p{N}])/giu;
+  /(?<![\p{L}\p{N}])(?:D\.?N\.?I\.?|L\.?E\.?|C\.?E\.?|C[eé]dula|CURP|CUIT|CUIL|RUT|C\.?C\.?)(?![\p{L}\p{N}])(?:[\s:#.-]*(?:N[°ºo]\.?)?)+(?=[A-Z0-9.-]*\d)[A-Z0-9][A-Z0-9.-]{5,17}(?![\p{L}\p{N}])/giu;
 const RAW_EIGHT_DIGIT_DNI =
   /(?<![\p{L}\p{N}])(?:documento|identidad|d\.?n\.?i\.?|l\.?e\.?|c[eé]dula)\D{0,14}(\d{2}\.?\d{3}\.?\d{3}|\d{8})(?![\p{L}\p{N}])/giu;
 const EMAIL_PATTERN = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;

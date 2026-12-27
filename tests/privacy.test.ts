@@ -8,6 +8,7 @@ import {
   buildLivingNamePatterns,
   detectPii,
   redactLivingText,
+  redactPii,
   wrapUntrusted,
 } from "../src/core/sanitize.js";
 
@@ -162,6 +163,11 @@ describe("privacy, living vault isolation, accented redaction, DNI variants and 
     const out = redactLivingText("Entrevista con alvaro-mendoza-paredes y MARIA JOSE VEGA", pats);
     expect(/alvaro|mendoza|maria/i.test(out)).toBe(false);
     expect(detectPii("D.N.I. N° 12.345.678 y Cédula 99887766").length).toBeGreaterThanOrEqual(2);
+    expect(redactPii("CE 001234567 y LE 08234567")).not.toContain("001234567");
+    expect(redactPii("CE 001234567 y LE 08234567")).not.toContain("08234567");
+    expect(
+      redactPii("Leonardo Valdivia · Certificado de matrimonio · Censo 1876 · Cédula de identidad"),
+    ).toBe("Leonardo Valdivia · Certificado de matrimonio · Censo 1876 · Cédula de identidad");
   });
 
   test("strips PNG metadata in verify blind, validates truncated images and rejects --key inside --out", async () => {
