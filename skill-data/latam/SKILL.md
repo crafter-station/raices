@@ -1,7 +1,7 @@
 ---
 name: latam
 description: "Guias experimentales de archivos genealogicos para Argentina, Mexico, Colombia y Chile (censos, registros civiles, diarios oficiales y parroquias)."
-allowed-tools: Bash(raices:*), Bash(npx raices:*)
+allowed-tools: Bash(raices:*), Bash(npx @crafter/raices:*)
 ---
 
 # Guias LATAM (`EXPERIMENTAL`)

@@ -1,7 +1,7 @@
 ---
 name: peru
 description: "Guia probada de archivos del Peru (siglos XVI-XXI): El Peruano como puente del siglo XX, estado de FamilySearch, deriva de parroquias matrices, AGN, AAL y plantillas de solicitud."
-allowed-tools: Bash(raices:*), Bash(npx raices:*)
+allowed-tools: Bash(raices:*), Bash(npx @crafter/raices:*)
 ---
 
 # Guia de archivos: Peru (`PROBADO`)

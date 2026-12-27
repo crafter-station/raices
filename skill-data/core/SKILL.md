@@ -1,7 +1,7 @@
 ---
 name: core
 description: "Guia operativa principal de `raices`: entrevista inicial, ciclo anti-desperdicio de tokens, preflight de catalogo, registro de fuentes/aristas G0-G4, lectura ciega y privacidad."
-allowed-tools: Bash(raices:*), Bash(npx raices:*)
+allowed-tools: Bash(raices:*), Bash(npx @crafter/raices:*)
 ---
 
 # raices core
@@ -10,7 +10,7 @@ Tu arbol genealogico en disco, versionable en Git y honesto por construccion. Ca
 
 ## Antes de empezar
 
-1. Verifica que `raices` responde (`raices schema` o `npx raices schema`). En entornos sin TTY la CLI emite JSON automaticamente con `{ version, ok, data, meta, nextSteps }`.
+1. Verifica que `raices` responde (`raices schema` o `npx @crafter/raices schema`). En entornos sin TTY la CLI emite JSON automaticamente con `{ version, ok, data, meta, nextSteps }`.
 2. **Privacidad primero:** avisa al usuario antes de pedir nombres de familiares vivos. Si prefiere que los nombres de vivos nunca pasen por el chat con la IA, indicale correr `raices tree init --dir ./arbol --private-living` y registrar a los familiares vivos con `raices person add` desde su propia terminal (boveda local `0o600`; el agente solo vera alias `Familiar Vivo` en JSON). Adviertale guardar `./arbol` unicamente en un repositorio privado.
 3. **Si no hay arbol todavia:** lee `references/interview.md` y entrevista al usuario de 2 a 3 preguntas por turno. No busques nada en internet hasta tener padres, abuelos y lugares aproximados registrados con `raices person add` y `raices source add --kind oral`.
 4. **Si ya existe `./arbol`:** ejecuta `raices tree status` y `raices tree audit` antes de proponer nuevas busquedas.

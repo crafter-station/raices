@@ -21,10 +21,13 @@ Cuando le pides a un agente de IA que investigue tu familia sin guardrails, pasa
 ## Instalación rápida
 
 ```bash
-# 1. Inicializa tu archivo familiar privado (fuera de este repo)
-npx raices init --dir ./mi-arbol --title "Familia Valdivia Mendoza"
+# 1. Instala el binario global `raices` (o usalo directo con npx @crafter/raices)
+npm i -g @crafter/raices
 
-# 2. Instala el stub evergreen en tu agente (nunca queda desactualizado)
+# 2. Inicializa tu archivo familiar privado (fuera de este repo)
+npx @crafter/raices init --dir ./mi-arbol --title "Familia Valdivia Mendoza"
+
+# 3. Instala el stub evergreen en tu agente (nunca queda desactualizado)
 npx skills add crafter-station/raices
 ```
 

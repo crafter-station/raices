@@ -6,7 +6,7 @@
 
 ## Phase 1: Distribution Target
 - **Audience:** JS-ecosystem developers and AI coding agent users across LATAM (Claude Code, Codex, fx, Cursor).
-- **Target:** Build to Node (`dist/cli.js` with `#!/usr/bin/env node`), publish to npm (`engines.node >= 20`), zero runtime dependencies and zero native addons (`node-gyp` avoided on purpose so `npx raices` never fails on fresh machines).
+- **Target:** Build to Node (`dist/cli.js` with `#!/usr/bin/env node`), publish to npm as `@crafter/raices` (`engines.node >= 20`, binary `raices`), zero runtime dependencies and zero native addons (`node-gyp` avoided on purpose so `npx @crafter/raices` never fails on fresh machines).
 - **Storage decision:** Atomic JSON + append-only JSONL + `objects/<sha256>` + lockfiles instead of native SQLite in v0.1 to keep zero native compilation friction and full Git diffability, behind an isolated `store.ts` boundary.
 
 ## Phase 3: Cligentic Block Decisions

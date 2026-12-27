@@ -1,14 +1,14 @@
 ---
 name: raices
 description: "Investiga y audita un arbol genealogico con rigor documental usando la CLI `raices` (hecha para apellidos y archivos de LATAM). Usalo cuando alguien quiera empezar su arbol familiar, entrevistar parientes, consultar cobertura de archivos, registrar partidas, auditar eslabones debiles o exportar un arbol redactando personas vivas."
-allowed-tools: Bash(raices:*), Bash(npx raices:*)
+allowed-tools: Bash(raices:*), Bash(npx @crafter/raices:*)
 ---
 
 # raices
 
 Tu arbol genealogico en disco con rigor documental. Cada dato exige fuente, cada arista `hijo -> padre` tiene un grado calculado (`G0` a `G4`) y las personas vivas se redactan por defecto al exportar.
 
-Instalacion: `npm i -g raices` (o directo con `npx raices`)
+Instalacion: `npm i -g @crafter/raices` (o directo con `npx @crafter/raices`)
 
 ## Empieza aqui
 

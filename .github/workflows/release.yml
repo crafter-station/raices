@@ -38,10 +38,10 @@ jobs:
         id: version
         run: |
           LOCAL=$(jq -r .version package.json)
-          if PUBLISHED=$(npm view "raices@$LOCAL" version 2>npm-view-error.txt); then
+          if PUBLISHED=$(npm view "@crafter/raices@$LOCAL" version 2>npm-view-error.txt); then
             CHANGED=false
           elif grep -q "E404" npm-view-error.txt; then
-            PUBLISHED=$(npm view raices version 2>/dev/null || echo "none")
+            PUBLISHED=$(npm view @crafter/raices version 2>/dev/null || echo "none")
             CHANGED=true
           else
             cat npm-view-error.txt >&2
