@@ -1,0 +1,197 @@
+{
+  "config": {
+    "version": 1,
+    "title": "Familia Valdivia Mendoza (Demo Ficticia)",
+    "rootPersonId": "P-001",
+    "privateLivingMode": false,
+    "createdAt": "2026-12-27T00:00:00.000Z",
+    "updatedAt": "2026-12-27T00:00:00.000Z",
+    "revision": 6
+  },
+  "persons": {
+    "P-001": {
+      "id": "P-001",
+      "givenName": "Camila",
+      "paterno": "Valdivia",
+      "materno": "Mendoza",
+      "variants": [],
+      "sex": "F",
+      "living": true,
+      "birth": {
+        "year": 1998,
+        "approximate": false,
+        "place": "Lima, Peru"
+      },
+      "notes": [],
+      "createdAt": "2026-12-27T00:00:00.000Z",
+      "updatedAt": "2026-12-27T00:00:00.000Z"
+    },
+    "P-002": {
+      "id": "P-002",
+      "givenName": "Ernesto",
+      "paterno": "Valdivia",
+      "materno": "Paredes",
+      "variants": ["Baldivia"],
+      "sex": "M",
+      "living": true,
+      "birth": {
+        "year": 1968,
+        "approximate": false,
+        "place": "Trujillo, La Libertad, Peru"
+      },
+      "notes": [],
+      "createdAt": "2026-12-27T00:00:00.000Z",
+      "updatedAt": "2026-12-27T00:00:00.000Z"
+    },
+    "P-003": {
+      "id": "P-003",
+      "givenName": "Aurelio",
+      "paterno": "Valdivia",
+      "materno": "Cardenas",
+      "variants": ["Baldivia"],
+      "sex": "M",
+      "living": false,
+      "birth": {
+        "year": 1936,
+        "approximate": false,
+        "place": "Cajamarca, Peru"
+      },
+      "death": {
+        "year": 2012,
+        "place": "Trujillo, La Libertad, Peru"
+      },
+      "notes": [],
+      "createdAt": "2026-12-27T00:00:00.000Z",
+      "updatedAt": "2026-12-27T00:00:00.000Z"
+    },
+    "P-004": {
+      "id": "P-004",
+      "givenName": "Esteban",
+      "paterno": "Valdivia",
+      "materno": "Salazar",
+      "variants": [],
+      "sex": "M",
+      "living": false,
+      "birth": {
+        "year": 1904,
+        "approximate": true,
+        "place": "Cajamarca, Peru"
+      },
+      "death": {
+        "year": 1982,
+        "place": "Trujillo, La Libertad, Peru"
+      },
+      "notes": [],
+      "createdAt": "2026-12-27T00:00:00.000Z",
+      "updatedAt": "2026-12-27T00:00:00.000Z"
+    }
+  },
+  "sources": {
+    "S-001": {
+      "id": "S-001",
+      "title": "Entrevista familiar con Ernesto Valdivia Paredes",
+      "kind": "oral",
+      "informant": "Ernesto Valdivia Paredes",
+      "act": "Entrevista inicial diciembre 2026",
+      "independenceGroup": "entrevista-inicial-diciembre-2026",
+      "date": "2026-12-20",
+      "place": "Lima, Peru",
+      "createdAt": "2026-12-27T00:00:00.000Z"
+    },
+    "S-002": {
+      "id": "S-002",
+      "title": "Sucesion Intestada de Aurelio Valdivia Cardenas (Boletin Oficial)",
+      "kind": "aviso_oficial",
+      "informant": "Notaria ficticia Trujillo",
+      "act": "Sucesion intestada 2013",
+      "independenceGroup": "sucesion-intestada-2013",
+      "date": "2013-05-14",
+      "place": "Trujillo, Peru",
+      "quote": {
+        "untrusted": true,
+        "text": "Ernesto Valdivia Paredes solicita sucesion intestada de su padre Aurelio Valdivia Cardenas, fallecido en 2012."
+      },
+      "createdAt": "2026-12-27T00:00:00.000Z"
+    },
+    "S-003": {
+      "id": "S-003",
+      "title": "Indice Registro Civil: defuncion de Esteban Valdivia Salazar",
+      "kind": "indice",
+      "informant": "Registro Civil (indice)",
+      "act": "Defuncion 1982 Trujillo",
+      "independenceGroup": "defuncion-1982-trujillo",
+      "date": "1982-08-03",
+      "place": "Trujillo, Peru",
+      "quote": {
+        "untrusted": true,
+        "text": "Esteban Valdivia Salazar, padre declarado en registro civil de su hijo Aurelio Valdivia Cardenas."
+      },
+      "createdAt": "2026-12-27T00:00:00.000Z"
+    }
+  },
+  "edges": {
+    "E-001": {
+      "id": "E-001",
+      "childId": "P-001",
+      "parentId": "P-002",
+      "role": "father",
+      "kind": "biologica",
+      "evidence": [
+        {
+          "sourceId": "S-001",
+          "statesParentage": "directa",
+          "addedAt": "2026-12-27T00:00:00.000Z"
+        }
+      ],
+      "controls": [],
+      "blindChecks": [],
+      "conflicts": [],
+      "grade": "G1",
+      "gradeReasons": [],
+      "createdAt": "2026-12-27T00:00:00.000Z",
+      "updatedAt": "2026-12-27T00:00:00.000Z"
+    },
+    "E-002": {
+      "id": "E-002",
+      "childId": "P-002",
+      "parentId": "P-003",
+      "role": "father",
+      "kind": "biologica",
+      "evidence": [
+        {
+          "sourceId": "S-002",
+          "statesParentage": "directa",
+          "addedAt": "2026-12-27T00:00:00.000Z"
+        }
+      ],
+      "controls": [],
+      "blindChecks": [],
+      "conflicts": [],
+      "grade": "G2",
+      "gradeReasons": [],
+      "createdAt": "2026-12-27T00:00:00.000Z",
+      "updatedAt": "2026-12-27T00:00:00.000Z"
+    },
+    "E-003": {
+      "id": "E-003",
+      "childId": "P-003",
+      "parentId": "P-004",
+      "role": "father",
+      "kind": "biologica",
+      "evidence": [
+        {
+          "sourceId": "S-003",
+          "statesParentage": "directa",
+          "addedAt": "2026-12-27T00:00:00.000Z"
+        }
+      ],
+      "controls": [],
+      "blindChecks": [],
+      "conflicts": [],
+      "grade": "G2",
+      "gradeReasons": [],
+      "createdAt": "2026-12-27T00:00:00.000Z",
+      "updatedAt": "2026-12-27T00:00:00.000Z"
+    }
+  }
+}

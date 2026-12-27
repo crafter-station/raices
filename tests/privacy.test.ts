@@ -1,0 +1,244 @@
+import { describe, expect, test } from "bun:test";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { runCli } from "../src/cli.js";
+import { stripImageMetadata } from "../src/core/exif.js";
+import {
+  buildLivingNamePatterns,
+  detectPii,
+  redactLivingText,
+  wrapUntrusted,
+} from "../src/core/sanitize.js";
+
+function makePngWithTextChunk(secretText: string): Buffer {
+  const sig = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const ihdr = Buffer.from("0000000d4948445200000001000000010802000000907753de", "hex");
+  const idat = Buffer.from("0000000c4944415408d763f8ffff3f0005fe02fea7d64642", "hex");
+  const payload = Buffer.from(`Author\0${secretText}`, "utf8");
+  const len = Buffer.alloc(4);
+  len.writeUInt32BE(payload.length, 0);
+  const textChunk = Buffer.concat([len, Buffer.from("tEXt", "ascii"), payload, Buffer.alloc(4)]);
+  const iend = Buffer.from("0000000049454e44ae426082", "hex");
+  return Buffer.concat([sig, ihdr, idat, textChunk, iend]);
+}
+
+async function runJson(argv: string[]): Promise<{ code: number; body: Record<string, unknown> }> {
+  let stdout = "";
+  const origOut = process.stdout.write.bind(process.stdout);
+  process.stdout.write = ((chunk: string | Uint8Array) => {
+    stdout += typeof chunk === "string" ? chunk : Buffer.from(chunk).toString("utf8");
+    return true;
+  }) as typeof process.stdout.write;
+  try {
+    const code = await runCli([...argv, "--json"]);
+    return { code, body: JSON.parse(stdout) as Record<string, unknown> };
+  } finally {
+    process.stdout.write = origOut;
+  }
+}
+
+describe("privacy, living vault isolation, accented redaction, DNI variants and EXIF strip", () => {
+  test("vault never leaks into tree status/audit JSON and corrupt vault fails with VAULT_CORRUPT", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "raices-priv-"));
+    try {
+      await runJson([
+        "tree",
+        "init",
+        "--dir",
+        dir,
+        "--private-living",
+        "--title",
+        "Archivo de Álvaro Mendoza",
+      ]);
+      await runJson([
+        "person",
+        "add",
+        "--dir",
+        dir,
+        "--given",
+        "Álvaro",
+        "--paterno",
+        "Mendoza",
+        "--materno",
+        "Paredes",
+        "--birth-year",
+        "1995",
+        "--birth-place",
+        "Lima",
+        "--root",
+      ]);
+
+      // Neither archive.persons nor tree audit JSON may expose Álvaro from vault
+      const rawArch = JSON.parse(readFileSync(join(dir, "archive.json"), "utf8"));
+      expect(JSON.stringify(rawArch.persons).includes("Álvaro")).toBe(false);
+      const st = await runJson(["tree", "status", "--dir", dir]);
+      expect(
+        JSON.stringify((st.body.data as { weakestLink?: unknown }).weakestLink ?? "").includes(
+          "Álvaro",
+        ),
+      ).toBe(false);
+      const au = await runJson(["tree", "audit", "--dir", dir]);
+      expect(JSON.stringify(au.body).includes("Álvaro")).toBe(false);
+
+      // aviso_oficial redacts D.N.I. N° 12.345.678 and email
+      const gazette = await runJson([
+        "source",
+        "add",
+        "--dir",
+        dir,
+        "--title",
+        "Edicto D.N.I. N° 12.345.678 de ALVARO MENDOZA",
+        "--kind",
+        "aviso_oficial",
+        "--informant",
+        "Notaria",
+        "--act",
+        "Sucesion 2022",
+        "--quote",
+        "Solicitante con DNI Nº 41234567 y correo secreto@ejemplo.pe",
+      ]);
+      expect(gazette.code).toBe(0);
+      expect((gazette.body.data as { piiRedacted: boolean }).piiRedacted).toBe(true);
+      const src = (gazette.body.data as { source: { title: string; quote: { text: string } } })
+        .source;
+      expect(src.title.includes("12.345.678")).toBe(false);
+      expect(src.quote.text.includes("41234567")).toBe(false);
+
+      // Export redacts accented/uppercase/slug names + title + opaque IG-01 + rejects archive.json overwrite
+      const badOut = await runJson([
+        "tree",
+        "export",
+        "--dir",
+        dir,
+        "--format",
+        "found",
+        "--out",
+        join(dir, "archive.json"),
+      ]);
+      expect(badOut.code).toBe(2);
+      expect((badOut.body.error as { code: string }).code).toBe("RESERVED_OUTPUT_PATH");
+
+      const exp = await runJson(["tree", "export", "--dir", dir, "--format", "found"]);
+      expect(exp.code).toBe(0);
+      const exported = readFileSync((exp.body.data as { outPath: string }).outPath, "utf8");
+      expect(/alvaro|álvaro/i.test(exported)).toBe(false);
+      expect(exported.includes('"IG-01"')).toBe(true);
+
+      // --include-living refuses in non-TTY
+      const blocked = await runJson([
+        "tree",
+        "export",
+        "--dir",
+        dir,
+        "--format",
+        "gedcom7",
+        "--include-living",
+      ]);
+      expect(blocked.code).toBe(2);
+      expect((blocked.body.error as { code: string }).code).toBe("TTY_CONSENT_REQUIRED");
+
+      // Corrupt vault MUST fail with VAULT_CORRUPT (exit 1) and NOT wipe vault
+      writeFileSync(join(dir, "vault", "living.json"), "{corrupt-json");
+      const corrupt = await runJson([
+        "person",
+        "add",
+        "--dir",
+        dir,
+        "--given",
+        "Otro",
+        "--paterno",
+        "Vivo",
+      ]);
+      expect(corrupt.code).toBe(1);
+      expect((corrupt.body.error as { code: string }).code).toBe("VAULT_CORRUPT");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("redacts accented Spanish names, hyphen slugs and D.N.I. N° patterns", () => {
+    const pats = buildLivingNamePatterns(["Álvaro Mendoza Paredes", "María José Vega"]);
+    const out = redactLivingText("Entrevista con alvaro-mendoza-paredes y MARIA JOSE VEGA", pats);
+    expect(/alvaro|mendoza|maria/i.test(out)).toBe(false);
+    expect(detectPii("D.N.I. N° 12.345.678 y Cédula 99887766").length).toBeGreaterThanOrEqual(2);
+  });
+
+  test("strips PNG metadata in verify blind, validates truncated images and rejects --key inside --out", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "raices-blind-"));
+    const imgPath = join(dir, "secret-meta.png");
+    const blindOut = join(dir, "blind-pkg");
+    try {
+      // Truncated JPEG header (FF D8 only) MUST be rejected
+      expect(() => stripImageMetadata(Buffer.from([0xff, 0xd8, 0xff, 0xe0]))).toThrow();
+
+      const png = makePngWithTextChunk("SECRET_SURNAME_HINT_VALDIVIA");
+      const cleaned = stripImageMetadata(png);
+      expect(cleaned.data.toString("latin1").includes("SECRET_SURNAME_HINT_VALDIVIA")).toBe(false);
+
+      await runJson(["tree", "init", "--dir", dir]);
+      writeFileSync(imgPath, png);
+      await runJson([
+        "source",
+        "add",
+        "--dir",
+        dir,
+        "--title",
+        "Acta",
+        "--kind",
+        "imagen",
+        "--informant",
+        "Parroco",
+        "--act",
+        "Bautismo",
+        "--folio",
+        "F.10",
+        "--file",
+        imgPath,
+        "--quote",
+        "Texto",
+      ]);
+
+      const badKey = await runJson([
+        "verify",
+        "blind",
+        "--dir",
+        dir,
+        "--source",
+        "S-001",
+        "--out",
+        blindOut,
+        "--key",
+        join(blindOut, "key.json"),
+      ]);
+      expect(badKey.code).toBe(2);
+      expect((badKey.body.error as { code: string }).code).toBe("KEY_INSIDE_OUT");
+
+      const okBlind = await runJson([
+        "verify",
+        "blind",
+        "--dir",
+        dir,
+        "--source",
+        "S-001",
+        "--out",
+        blindOut,
+      ]);
+      expect(okBlind.code).toBe(0);
+      const files = (okBlind.body.data as { files: string[] }).files;
+      expect(
+        readFileSync(files[0] as string)
+          .toString("latin1")
+          .includes("SECRET_SURNAME_HINT_VALDIVIA"),
+      ).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("sanitizes ANSI escapes, zero-width, bidi overrides and CR from OCR text", () => {
+    const wrapped = wrapUntrusted("Acta \x1b[31mrojo\x1b[0m \u202E\u200Bignore\rnormal\u0007");
+    expect(wrapped.untrusted).toBe(true);
+    expect(wrapped.text).toBe("Acta rojo ignore\nnormal");
+  });
+});

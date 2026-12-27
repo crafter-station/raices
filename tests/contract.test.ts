@@ -1,0 +1,208 @@
+import { describe, expect, test } from "bun:test";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { runCli } from "../src/cli.js";
+import { COMMAND_SCHEMAS, getCommandSchema } from "../src/commands/registry.js";
+
+async function captureRun(
+  argv: string[],
+): Promise<{ code: number; stdout: string; stderr: string }> {
+  let stdout = "";
+  let stderr = "";
+  const origOut = process.stdout.write.bind(process.stdout);
+  const origErr = process.stderr.write.bind(process.stderr);
+  process.stdout.write = ((chunk: string | Uint8Array) => {
+    stdout += typeof chunk === "string" ? chunk : Buffer.from(chunk).toString("utf8");
+    return true;
+  }) as typeof process.stdout.write;
+  process.stderr.write = ((chunk: string | Uint8Array) => {
+    stderr += typeof chunk === "string" ? chunk : Buffer.from(chunk).toString("utf8");
+    return true;
+  }) as typeof process.stderr.write;
+
+  try {
+    const code = await runCli(argv);
+    return { code, stdout, stderr };
+  } finally {
+    process.stdout.write = origOut;
+    process.stderr.write = origErr;
+  }
+}
+
+describe("contract & schema parity", () => {
+  test("every registered command has a unique schema id and noun-verb pair", () => {
+    const ids = new Set<string>();
+    const pairs = new Set<string>();
+    for (const c of COMMAND_SCHEMAS) {
+      expect(ids.has(c.id)).toBe(false);
+      ids.add(c.id);
+      const pair = `${c.noun}:${c.verb}`;
+      expect(pairs.has(pair)).toBe(false);
+      pairs.add(pair);
+      expect(getCommandSchema(c.id)?.id).toBe(c.id);
+    }
+    expect(COMMAND_SCHEMAS.length).toBe(26);
+  });
+
+  test("embedded evergreen skills list, get (--full, --ref, --all, --raw), path and ref traversal rejection", async () => {
+    const listed = await captureRun(["skills", "list", "--json"]);
+    expect(listed.code).toBe(0);
+    const listJson = JSON.parse(listed.stdout);
+    expect(listJson.data.items.map((x: { name: string }) => x.name)).toEqual([
+      "core",
+      "latam",
+      "peru",
+    ]);
+
+    const core = await captureRun(["skills", "get", "core", "--json"]);
+    expect(core.code).toBe(0);
+    expect(JSON.parse(core.stdout).data.content).toContain("# raices core");
+
+    const full = await captureRun(["skills", "get", "core", "--full", "--json"]);
+    expect(full.code).toBe(0);
+    const fullData = JSON.parse(full.stdout).data;
+    expect(fullData.references.length).toBe(3);
+    expect(fullData.content).toContain("Entrevista inicial");
+
+    const oneRef = await captureRun([
+      "skills",
+      "get",
+      "core",
+      "--ref",
+      "epistemic-rules",
+      "--json",
+    ]);
+    expect(oneRef.code).toBe(0);
+    expect(JSON.parse(oneRef.stdout).data.content).toContain("Reglas epistemicas");
+
+    const badRef = await captureRun([
+      "skills",
+      "get",
+      "core",
+      "--ref",
+      "../../etc/passwd",
+      "--json",
+    ]);
+    expect(badRef.code).toBe(2);
+    expect(JSON.parse(badRef.stdout).error.code).toBe("INVALID_SKILL_REF");
+
+    const rawOut = await captureRun(["skills", "get", "peru", "--raw"]);
+    expect(rawOut.code).toBe(0);
+    expect(rawOut.stdout.startsWith("---\nname: peru")).toBe(true);
+
+    const allOut = await captureRun(["skills", "get", "--all", "--json"]);
+    expect(allOut.code).toBe(0);
+    expect(JSON.parse(allOut.stdout).data.total).toBe(3);
+
+    const pathOut = await captureRun(["skills", "path", "core", "--json"]);
+    expect(pathOut.code).toBe(0);
+    expect(existsSync(join(JSON.parse(pathOut.stdout).data.path, "SKILL.md"))).toBe(true);
+  });
+
+  test("schema supports bare, positional, `schema get <op>` and `--operation <op>` with zero ANSI", async () => {
+    const res = await captureRun(["schema", "--json"]);
+    expect(res.code).toBe(0);
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: assert zero ANSI in JSON mode
+    expect(/\x1b\[/.test(res.stdout)).toBe(false);
+    const parsed = JSON.parse(res.stdout);
+    expect(parsed.version).toBe(1);
+    expect(parsed.ok).toBe(true);
+    expect(parsed.data.total).toBe(COMMAND_SCHEMAS.length);
+
+    const byGet = await captureRun(["schema", "get", "edge-resolve", "--json"]);
+    expect(byGet.code).toBe(0);
+    expect(JSON.parse(byGet.stdout).data.command.id).toBe("edge-resolve");
+
+    const byFlag = await captureRun(["schema", "--operation", "edge-add", "--json"]);
+    expect(byFlag.code).toBe(0);
+    expect(JSON.parse(byFlag.stdout).data.command.id).toBe("edge-add");
+  });
+
+  test("--params honors dryRun and dir without mutating disk, and --json before positional works", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "raices-contract-"));
+    const otherDir = join(dir, "other-tree");
+    try {
+      const initRes = await captureRun(["--json", "tree", "init", "--dir", dir]);
+      expect(initRes.code).toBe(0);
+
+      // dryRun inside --params must NOT write to disk
+      const dryRes = await captureRun([
+        "person",
+        "add",
+        "--params",
+        JSON.stringify({ dir, dryRun: true, given: "Fantasma", paterno: "Prueba" }),
+        "--json",
+      ]);
+      expect(dryRes.code).toBe(0);
+      expect(JSON.parse(dryRes.stdout).data.dryRun).toBe(true);
+      const afterDry = JSON.parse(readFileSync(join(dir, "archive.json"), "utf8"));
+      expect(Object.keys(afterDry.persons).length).toBe(0);
+
+      // dir inside --params initializes otherDir cleanly
+      const initOther = await captureRun([
+        "tree",
+        "init",
+        "--params",
+        JSON.stringify({ dir: otherDir, title: "Otro Arbol" }),
+        "--json",
+      ]);
+      expect(initOther.code).toBe(0);
+      expect(existsSync(join(otherDir, "archive.json"))).toBe(true);
+
+      const badFlag = await captureRun(["person", "list", "--dir", dir, "--bogus-flag", "--json"]);
+      expect(badFlag.code).toBe(2);
+      expect(JSON.parse(badFlag.stdout).error.code).toBe("UNKNOWN_FLAG");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("invalid --fields on mutating command fails BEFORE writing to disk", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "raices-fields-"));
+    try {
+      await captureRun(["tree", "init", "--dir", dir, "--json"]);
+
+      const failMut = await captureRun([
+        "person",
+        "add",
+        "--dir",
+        dir,
+        "--given",
+        "NoDebeGuardarse",
+        "--fields",
+        "campoInexistente",
+        "--json",
+      ]);
+      expect(failMut.code).toBe(2);
+      expect(JSON.parse(failMut.stdout).error.code).toBe("UNKNOWN_FIELD");
+      const raw = JSON.parse(readFileSync(join(dir, "archive.json"), "utf8"));
+      expect(Object.keys(raw.persons).length).toBe(0);
+
+      await captureRun([
+        "person",
+        "add",
+        "--dir",
+        dir,
+        "--given",
+        "Pedro",
+        "--paterno",
+        "Flores",
+        "--json",
+      ]);
+      const okRes = await captureRun([
+        "person",
+        "list",
+        "--dir",
+        dir,
+        "--fields",
+        "id,paterno",
+        "--json",
+      ]);
+      expect(okRes.code).toBe(0);
+      expect(Object.keys(JSON.parse(okRes.stdout).data.items[0])).toEqual(["id", "paterno"]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
