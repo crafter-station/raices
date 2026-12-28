@@ -414,4 +414,84 @@ describe("privacy, living vault isolation, accented redaction, DNI variants and 
       }
     }
   });
+
+  test("phone PII detection redacts real phones without corrupting official resolution, archival, corporate RUC or URL codes", async () => {
+    const safeSamples = [
+      "Resolucion Decanal RD-000291-2023-D-FISI (UNMSM)",
+      "Resolucion Decanal 000291-2023-D-FISI",
+      "Resolucion N.° 014899-2021/DSD-INDECOPI",
+      "Expediente 00889918-2021 y OP 12144056-2",
+      "Microfilm DGS 004921842 · FHL 123456789 · Film 007891234",
+      "RUC 20603015313 en https://www.datosperu.org/empresa-grupo-supertel-sac-20603015313.php",
+      "Computacion y Sistemas 2025, doi:10.13053/cys-29-3-4520 y ark:/61903/1:1:987654321",
+      "Fecha 2026-12-28 16:23 en acta",
+    ];
+    for (const sample of safeSamples) {
+      expect(detectPii(sample)).toEqual([]);
+      expect(redactPii(sample)).toBe(sample);
+    }
+
+    const phoneSamples = [
+      "Llamar al +51 987 654 321",
+      "Celular 987654321 de contacto",
+      "WhatsApp: 987-654-321",
+      "Central (01) 643-0000 Lima",
+      "Oficina Tarma 064-481490",
+      "US phone +1 (555) 123-4567",
+      "Personal RUC 10412345678",
+    ];
+    for (const sample of phoneSamples) {
+      expect(detectPii(sample).some((m) => m.kind === "phone")).toBe(true);
+      expect(redactPii(sample)).toContain("[TEL-REDACTADO]");
+    }
+
+    // End-to-end: aviso_oficial keeps RD-000291-2023-D-FISI intact and passes tree audit --strict
+    const dir = mkdtempSync(join(tmpdir(), "raices-pii-res-"));
+    try {
+      await runJson(["tree", "init", "--dir", dir]);
+      await runJson([
+        "person",
+        "add",
+        "--dir",
+        dir,
+        "--given",
+        "Ana",
+        "--paterno",
+        "Cortez",
+        "--note",
+        "Grado confirmado en RD-000291-2023-D-FISI (doi:10.13053/cys-29-3-4520)",
+        "--root",
+      ]);
+      const src = await runJson([
+        "source",
+        "add",
+        "--dir",
+        dir,
+        "--title",
+        "UNMSM FISI Resolucion Decanal 000291-2023-D-FISI",
+        "--kind",
+        "aviso_oficial",
+        "--informant",
+        "UNMSM FISI",
+        "--act",
+        "Resolucion Decanal 000291-2023-D-FISI",
+        "--quote",
+        "Confiere grado segun RD-000291-2023-D-FISI; RUC 20603015313.",
+      ]);
+      expect(src.code).toBe(0);
+      expect((src.body.data as { piiRedacted: boolean }).piiRedacted).toBe(false);
+      const saved = (
+        src.body.data as { source: { title: string; act: string; quote: { text: string } } }
+      ).source;
+      expect(saved.title).toContain("000291-2023-D-FISI");
+      expect(saved.act).toContain("000291-2023-D-FISI");
+      expect(saved.quote.text).toContain("RD-000291-2023-D-FISI");
+
+      const aud = await runJson(["tree", "audit", "--dir", dir, "--strict"]);
+      expect(aud.code).toBe(0);
+      expect((aud.body.data as { piiWarnings: unknown[] }).piiWarnings).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });
