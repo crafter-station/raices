@@ -316,4 +316,102 @@ describe("privacy, living vault isolation, accented redaction, DNI variants and 
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  test("public-strict exports redact living person variants, secondary given names and surname-first Peruvian order without corrupting deceased relatives", async () => {
+    for (const privateLiving of [false, true]) {
+      const dir = mkdtempSync(join(tmpdir(), `raices-priv-var-${privateLiving ? "v" : "s"}-`));
+      try {
+        await runJson([
+          "tree",
+          "init",
+          "--dir",
+          dir,
+          ...(privateLiving ? ["--private-living"] : []),
+          "--title",
+          "Familia Cortez Rosas",
+        ]);
+        await runJson([
+          "person",
+          "add",
+          "--dir",
+          dir,
+          "--given",
+          "Ingrid Fiorella",
+          "--paterno",
+          "Cortez",
+          "--materno",
+          "Rosas",
+          "--variant",
+          "Cortes,Fiorella Cortez Rosas",
+          "--root",
+        ]);
+        await runJson([
+          "person",
+          "add",
+          "--dir",
+          dir,
+          "--given",
+          "Nemesio Leon",
+          "--paterno",
+          "Cortez",
+          "--materno",
+          "Ordonez",
+          "--variant",
+          "Nelson Leon Cortez Ordonez,Cortez Ordóñez,Cortes Ordonez",
+        ]);
+        await runJson([
+          "person",
+          "add",
+          "--dir",
+          dir,
+          "--given",
+          "Calixto",
+          "--paterno",
+          "Cortez",
+          "--living",
+          "false",
+        ]);
+        await runJson([
+          "source",
+          "add",
+          "--dir",
+          dir,
+          "--title",
+          "Entrevista con Fiorella sobre Nelson Leon Cortez Ordonez",
+          "--kind",
+          "oral",
+          "--informant",
+          "Fiorella Cortez",
+          "--act",
+          "WhatsApp 2026",
+          "--quote",
+          "Padre: nelson leon cortez ordonez o CORTEZ ORDOÑEZ, NEMESIO LEON; abuelo fallecido: Calixto Cortez; descartado Teodoro Cortez Ordoñez.",
+        ]);
+
+        for (const format of ["found", "gedcom7", "html"] as const) {
+          const out = join(dir, `export.${format}`);
+          const res = await runJson([
+            "tree",
+            "export",
+            "--dir",
+            dir,
+            "--format",
+            format,
+            "--out",
+            out,
+          ]);
+          expect(res.code).toBe(0);
+          const content = readFileSync(out, "utf8");
+          expect(/fiorella|ingrid|nemesio|nelson/i.test(content)).toBe(false);
+          expect(content).toContain("Calixto");
+          expect(content).toContain("Cortez");
+          if (format !== "html") {
+            expect(content).toContain("Teodoro Cortez Ordoñez");
+          }
+        }
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }
+  });
 });
