@@ -221,6 +221,45 @@ describe("research log, pace circuit-breaker, LATAM catalog and two-phase audit"
       "1900:2000",
     ]);
     expect((aya.body.data as { hasStopSignal: boolean }).hasStopSignal).toBe(false);
+
+    // Tarma before 1877 only matches offline parish registers -> hasStopSignal must be true
+    const tarmaEarly = await runJson([
+      "catalog",
+      "check",
+      "--country",
+      "PE",
+      "--place",
+      "Tarma",
+      "--years",
+      "1700:1870",
+    ]);
+    expect(tarmaEarly.code).toBe(0);
+    const tarmaEarlyData = tarmaEarly.body.data as {
+      hasStopSignal: boolean;
+      items: { id: string; status: string }[];
+    };
+    expect(tarmaEarlyData.hasStopSignal).toBe(true);
+    expect(tarmaEarlyData.items.map((x) => x.id)).toEqual(["pe-junin-tarma-parroquial"]);
+
+    // Tarma 1880-2000 matches parish (not_digitized), civil (restricted) and El Peruano (available)
+    const tarmaModern = await runJson([
+      "catalog",
+      "check",
+      "--country",
+      "PE",
+      "--place",
+      "Tarma",
+      "--years",
+      "1880:2000",
+    ]);
+    expect(tarmaModern.code).toBe(0);
+    const tarmaModernData = tarmaModern.body.data as {
+      hasStopSignal: boolean;
+      items: { id: string }[];
+    };
+    expect(tarmaModernData.hasStopSignal).toBe(false);
+    expect(tarmaModernData.items.map((x) => x.id)).toContain("pe-junin-tarma-civil");
+    expect(tarmaModernData.items.map((x) => x.id)).toContain("pe-nacional-el-peruano");
   });
 
   test("visibleWidth aligns ANSI cells and two-phase audit log records pending -> ok with matching auditId", async () => {
