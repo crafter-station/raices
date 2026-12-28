@@ -1,6 +1,6 @@
 {
   "name": "@crafter/raices",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Tu árbol genealógico con tu agente de IA. Cada dato con su partida. CLI agent-first y Skill hechas para los apellidos y archivos de LATAM.",
   "license": "MIT",
   "author": "Railly Hugo",
