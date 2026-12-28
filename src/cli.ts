@@ -7,7 +7,7 @@ import { bold, muted } from "./cli/platform/style.js";
 import { runCatalog } from "./commands/catalog.js";
 import { runEdge } from "./commands/edge.js";
 import { runFeedback } from "./commands/feedback.js";
-import { asString, normalizeGlobalParams } from "./commands/helpers.js";
+import { asString, camelToKebab, normalizeGlobalParams } from "./commands/helpers.js";
 import { runLog } from "./commands/log.js";
 import { runPerson } from "./commands/person.js";
 import { COMMAND_SCHEMAS, getCommandSchema } from "./commands/registry.js";
@@ -80,13 +80,17 @@ function formatNamespaceHelp(noun: string): string | null {
   ].join("\n");
 }
 
+const GLOBAL_HELP_FLAGS = new Set(["dir", "json", "fields", "params"]);
+
 function formatCommandHelp(opId: string): string | null {
   const entry = getCommandSchema(opId);
   if (!entry) return null;
-  const flagLines = Object.entries(entry.input).map(([k, v]) => {
+  const flagEntries = Object.entries(entry.input).filter(([k]) => !GLOBAL_HELP_FLAGS.has(k));
+  const flagWidth = Math.max(20, ...flagEntries.map(([k]) => camelToKebab(k).length + 2));
+  const flagLines = flagEntries.map(([k, v]) => {
     const req = v.required ? " (obligatorio)" : "";
     const en = v.enum ? ` [${v.enum.join("|")}]` : "";
-    return `  --${k.padEnd(18)} ${v.description}${en}${req}`;
+    return `  --${camelToKebab(k).padEnd(flagWidth)} ${v.description}${en}${req}`;
   });
   return [
     `${bold("Usage:")} raices ${entry.noun} ${entry.verb} [flags]`,
@@ -95,10 +99,10 @@ function formatCommandHelp(opId: string): string | null {
     "",
     "Options:",
     ...flagLines,
-    "  --dir                Directorio del archivo ($RAICES_DIR / $RAICES_HOME)",
-    "  --json               Emitir JSON estructurado",
-    "  --fields             Filtrar campos por coma",
-    "  --params             Objeto JSON canonico de entrada",
+    `  --${"dir".padEnd(flagWidth)} Directorio del archivo ($RAICES_DIR / $RAICES_HOME)`,
+    `  --${"json".padEnd(flagWidth)} Emitir JSON estructurado`,
+    `  --${"fields".padEnd(flagWidth)} Filtrar campos por coma`,
+    `  --${"params".padEnd(flagWidth)} Objeto JSON canonico de entrada`,
   ].join("\n");
 }
 
