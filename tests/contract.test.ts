@@ -62,7 +62,10 @@ describe("contract & schema parity", () => {
     const full = await captureRun(["skills", "get", "core", "--full", "--json"]);
     expect(full.code).toBe(0);
     const fullData = JSON.parse(full.stdout).data;
-    expect(fullData.references.length).toBe(3);
+    expect(fullData.references.length).toBe(4);
+    expect(fullData.references.map((r: { ref: string }) => r.ref)).toContain(
+      "references/familysearch.md",
+    );
     expect(fullData.content).toContain("Entrevista inicial");
 
     const oneRef = await captureRun([

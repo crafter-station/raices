@@ -27,7 +27,7 @@
 </p>
 
 <p>
-  <a href="https://www.npmjs.com/package/@crafter/raices"><img src="https://raw.githubusercontent.com/crafter-station/raices/main/assets/badges/npm.svg" alt="npm v0.1.3" height="20" /></a>
+  <a href="https://www.npmjs.com/package/@crafter/raices"><img src="https://raw.githubusercontent.com/crafter-station/raices/main/assets/badges/npm.svg" alt="npm v0.1.4" height="20" /></a>
   <a href="https://github.com/crafter-station/raices/actions/workflows/ci.yml"><img src="https://github.com/crafter-station/raices/actions/workflows/ci.yml/badge.svg" alt="CI" height="20" /></a>
   <a href="https://www.npmjs.com/package/@crafter/raices"><img src="https://raw.githubusercontent.com/crafter-station/raices/main/assets/badges/provenance.svg" alt="OIDC Provenance" height="20" /></a>
   <a href="https://github.com/crafter-station/raices/blob/main/LICENSE"><img src="https://raw.githubusercontent.com/crafter-station/raices/main/assets/badges/license.svg" alt="MIT license" height="20" /></a>

@@ -31,7 +31,7 @@ Sigue este orden estricto para no quemar tokens en dead-ends ni repetir consulta
    - `raices log search ...`: un resultado `"none"` exige `--control "<nombre conocido hallado en la misma fuente>"` y `--coverage`.
    - `raices log read ...`: escribe una linea por cada pagina/folio descargado, aunque no mencione a la familia.
 6. **Respeta limites de portales:** usa `raices log pace --host <dominio> --action check` antes de consultar un portal. Si responde `403`, `429`, `503` o captcha, ejecuta inmediatamente `raices log pace --host <dominio> --action refused --why "<codigo>"` y detente.
-7. **Cero scraping ilegal:** en FamilySearch el humano inicia sesion y abre las paginas; nunca pidas contrasenas, nunca extraigas cookies ni corras pestanas en paralelo contra el mismo sitio.
+7. **Uso seguro de `familysearch.org`:** lee `raices skills get core --ref familysearch` (Catalogo -> Full-Text Search IA -> Registros -> Microfilms DGS; el arbol colaborativo siempre es `G0`). El humano inicia sesion; 1 sola pestana a la vez, nunca pidas contrasenas ni extraigas cookies.
 8. **Lectura ciega cross-family para G4:** antes de dar por cerrada una arista clave de un solo manuscrito, prepara el paquete anonimo sin EXIF (`raices verify blind`) y pide a un modelo de **otra familia/proveedor** leerla sin decirle el apellido esperado. Registra el veredicto con `raices verify record`.
 9. **Cero frontend custom:** cuando el usuario quiera ver o compartir el arbol, ejecuta `raices tree export --format html` (1 archivo estatico listo para WhatsApp), `--format gedcom7` (importable directo en `0xBreadguy/found`) o `--format found` (paquete JSON estructurado `raices-found-v1`). Por defecto redacta personas vivas y DNIs.
 
@@ -47,6 +47,7 @@ Sigue este orden estricto para no quemar tokens en dead-ends ni repetir consulta
 ## Referencias y skills especializadas bajo demanda
 
 - Entrevista inicial y preguntas para familiares: `raices skills get core --ref interview`
+- Playbook de `familysearch.org` (Catalogo, Full-Text Search IA, DGS y control de 1 pestana): `raices skills get core --ref familysearch`
 - Reglas epistemicas `G0..G4` y grupos de independencia: `raices skills get core --ref epistemic-rules`
 - Doble apellido hispano, variantes y castas: `raices skills get core --ref apellidos-hispanos`
 - Guia de Peru (`probado`): `raices skills get peru`
