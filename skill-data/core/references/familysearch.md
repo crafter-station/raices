@@ -3,7 +3,7 @@
 `familysearch.org` es la fuente gratuita mas rica para genealogia en Peru y LATAM, pero bloquea cuentas facilmente si un agente abre varias pestanas en paralelo o hace scraping agresivo.
 
 ## 1. Sesion y ritmo (reglas duras)
-- **Cuenta gratuita del usuario:** el humano inicia sesion en su propio navegador (o en una sesion controlada de `agent-browser` donde el usuario completa el login). Nunca pidas contrasenas ni extraigas cookies en scripts.
+- **Cuenta gratuita del usuario:** el humano inicia sesion en su propio navegador (o en una sesion controlada de `agent-browser` donde el usuario completa el login). Nunca pidas contrasenas ni extraigas cookies en scripts. Sin login activo, FamilySearch oculta la mayoria de colecciones de Peru y LATAM (el control positivo lo delata al instante).
 - **1 pestana / 1 agente a la vez en `familysearch.org`:** antes de consultar, corre siempre:
   ```bash
   raices log pace --host familysearch.org --action check
@@ -30,9 +30,10 @@
    - Revisa primero si el libro trae **indice manuscrito al final o al principio del tomo**.
    - Si no trae indice, ubica el ano por busqueda binaria de folios y registra cada pagina revisada con `raices log read --register "DGS-..." --page "..." --text "..."` (aunque este vacia o no mencione a la familia).
    - Guarda la imagen local y registrala con `raices source add --kind imagen --file <ruta> --folio "<folio>" --quote "<cita literal>"` para subir a **`G3`**.
-5. **Arbol Familiar colaborativo (`familysearch.org/tree`):**
+5. **Arbol Familiar colaborativo (`familysearch.org/tree` y `ancestors.familysearch.org`):**
    - Los perfiles y PIDs cargados por otros usuarios son siempre **`G0` (hipotesis / pista)**, incluso si traen fechas exactas.
    - Antes de aceptar un PID, verifica si tiene **fuentes reales adjuntas** que prueben ese vinculo exacto (`hijo -> padre`), no solo el nombre repetido.
+   - Las fichas individuales en `ancestors.familysearch.org/es/<PID>` se pueden leer sin login y son utiles para verificar que colecciones indexadas cubren una localidad (aunque el buscador en vivo sigue pidiendo sesion).
 
 ## 3. Control positivo obligatorio antes de declarar "no esta"
 Nunca concluyas que un ancestro no figura en una coleccion de FamilySearch sin probar primero con un nombre que **si sabes que esta** en esa misma coleccion o parroquia:
