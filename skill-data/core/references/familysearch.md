@@ -28,7 +28,7 @@
    - Un indice sin imagen vista equivale como maximo a **`G2`** (`--kind indice`).
 4. **Microfilms sin indexar (DGS / Explore Historical Images):**
    - Revisa primero si el libro trae **indice manuscrito al final o al principio del tomo**.
-   - Si no trae indice, ubica el ano por busqueda binaria de folios y registra cada pagina revisada con `raices log read --register "DGS-..." --page "..." --summary "..."` (aunque este vacia o no mencione a la familia).
+   - Si no trae indice, ubica el ano por busqueda binaria de folios y registra cada pagina revisada con `raices log read --register "DGS-..." --page "..." --text "..."` (aunque este vacia o no mencione a la familia).
    - Guarda la imagen local y registrala con `raices source add --kind imagen --file <ruta> --folio "<folio>" --quote "<cita literal>"` para subir a **`G3`**.
 5. **Arbol Familiar colaborativo (`familysearch.org/tree`):**
    - Los perfiles y PIDs cargados por otros usuarios son siempre **`G0` (hipotesis / pista)**, incluso si traen fechas exactas.
@@ -39,8 +39,11 @@ Nunca concluyas que un ancestro no figura en una coleccion de FamilySearch sin p
 
 ```bash
 raices log search \
-  --source "FamilySearch · Bautismos Cajamarca 1900-1910" \
-  --query "Valdivia OR Baldivia" \
+  --place "Cajamarca" \
+  --record "bautismos" \
+  --years "1900-1910" \
+  --read "indice completo FamilySearch (Valdivia OR Baldivia)" \
+  --for "Esteban Valdivia" \
   --result none \
   --control "Esteban Salazar (F.14, hallado en la misma coleccion)" \
   --coverage "folios 1-120"

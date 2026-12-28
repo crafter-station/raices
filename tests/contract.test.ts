@@ -79,6 +79,16 @@ describe("contract & schema parity", () => {
     expect(oneRef.code).toBe(0);
     expect(JSON.parse(oneRef.stdout).data.content).toContain("Reglas epistemicas");
 
+    const fsRef = await captureRun(["skills", "get", "core", "--ref", "familysearch", "--json"]);
+    expect(fsRef.code).toBe(0);
+    const fsContent = JSON.parse(fsRef.stdout).data.content as string;
+    expect(fsContent).toContain("--place");
+    expect(fsContent).toContain("--record");
+    expect(fsContent).toContain("--text");
+    expect(fsContent).not.toContain("--source ");
+    expect(fsContent).not.toContain("--query ");
+    expect(fsContent).not.toContain("--summary ");
+
     const badRef = await captureRun([
       "skills",
       "get",

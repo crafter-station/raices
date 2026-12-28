@@ -11,6 +11,7 @@ Revisado: 2026-12-27. Basado en investigacion de campo sobre registros peruanos 
 ## 1. El puente del siglo XX (1940-hoy): Diarios Oficiales primero
 En Peru no existe API publica abierta de RENIEC (Ley 29733). Para conectar Generacion 2 -> Generacion 3/4 sin salir de casa:
 - **Diario Oficial El Peruano** (`https://busquedas.elperuano.pe/`): buscar en **Boletin Oficial** por pares de apellidos entrecomillados (`"APELLIDO1 APELLIDO2"`).
+  - **Filtros criticos del buscador:** limpiar siempre la fecha del dia que viene precargada (`Limpiar filtros`) y seleccionar **Tipo de publicacion: Boletin Oficial** + **Presentacion: Individual** (`ci=only&tipoPublicacion=BO`). Con `Cuadernillos` (valor por defecto), una busqueda de dos palabras sueltas cruza edictos distintos dentro del mismo PDF diario de 40+ paginas.
   - **Sucesiones intestadas:** suelen listar causante, fecha exacta de defuncion, solicitante (hijo/conyuge), notaria y distrito (con lo que luego se pide el titulo archivado en **SUNARP**).
   - **Rectificaciones administrativas RENIEC:** confirman grafias exactas, conyuges e hijos en oficinas registrales distritales.
 - **Privacidad obligatoria:** que un edicto sea publico no autoriza guardar ni publicar DNIs, direcciones ni datos de herederos vivos. `raices source add --kind aviso_oficial` redacta DNIs automaticamente, pero verifica siempre antes de compartir.
