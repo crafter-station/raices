@@ -20,11 +20,63 @@ const ANSI_ESCAPE = new RegExp(
 );
 
 const ID_DOC_PATTERN =
-  /(?<![\p{L}\p{N}])(?:D\.?N\.?I\.?|L\.?E\.?|C\.?E\.?|C[eé]dula|CURP|CUIT|CUIL|RUT|C\.?C\.?)(?![\p{L}\p{N}])(?:[\s:#.-]*(?:N[°ºo]\.?)?)+(?=[A-Z0-9.-]*\d)[A-Z0-9][A-Z0-9.-]{5,17}(?![\p{L}\p{N}])/giu;
+  /(?<![\p{L}\p{N}])(?:D\.?N\.?I\.?|L\.?E\.?|C\.?E\.?|C[eé]dula|CURP|CUIT|CUIL|RUT|C\.?C\.?)(?![\p{L}\p{N}])[\s:#.-]*(?:(?:N\.?[°ºo]\.?|Nro\.?|No\.?)[\s:#.-]*)?(?=[A-Z0-9.-]*\d)[A-Z0-9][A-Z0-9.-]{5,17}(?![\p{L}\p{N}])/giu;
 const RAW_EIGHT_DIGIT_DNI =
   /(?<![\p{L}\p{N}])(?:documento|identidad|d\.?n\.?i\.?|l\.?e\.?|c[eé]dula)\D{0,14}(\d{2}\.?\d{3}\.?\d{3}|\d{8})(?![\p{L}\p{N}])/giu;
 const EMAIL_PATTERN = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
-const PHONE_PATTERN = /(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{2,4}\)?[\s.-]?)\d{3,4}[\s.-]?\d{3,4}\b/g;
+const NON_PHONE_SPAN_PATTERN = /\b(?:https?:\/\/\S+|doi:\S+|ark:\/\S+)/gi;
+const PHONE_PATTERN =
+  /(?<![\p{L}\p{N}/:_])(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{2,4}\)?[\s.-]?)\d{3,4}[\s.-]?\d{3,4}(?![\p{L}\p{N}/:_])/gu;
+const NON_PHONE_PREFIX_PATTERN =
+  /(?:^|[\s([,;:])(?:R\.?D\.?|R\.?C\.?O\.?|R\.?D\.?R\.?|RDREJ|R\.?D\.?E\.?|R\.?M\.?|R\.?S\.?|D\.?S\.?|D\.?L\.?|O\.?M\.?|O\.?P\.?|Resoluci[oó]n(?:\s+[\p{L}.]+){0,3}|Acuerdo(?:\s+de\s+[\p{L}.]+){0,2}|Expediente|Exp\.?|Oficio|Acta|Partida|Folio|Tomo|Libro|Certificado|Reg\.?|Registro|C[oó]digo|Microfilm|Film|FHL|DGS|GS|Lote|Batch|SHA-?256|ISBN|ISSN(?:-e)?|ORCID)(?:[\s:#.-]*(?:N\.?[°ºo]\.?|Nro\.?|No\.?))?[\s:#.-]*$/iu;
+const CORPORATE_RUC_PREFIX_PATTERN = /(?:^|[\s([,;:])R\.?U\.?C\.?[\s:#.-]*$/i;
+const HYPHEN_CODE_LEFT_PATTERN =
+  /(?:^|[\s([,;:])(?!(?:tel|cel|fono|movil|m[oó]vil|whatsapp|wsp)-$)[\p{L}][\p{L}\p{N}.]*-$/iu;
+const HYPHEN_CODE_RIGHT_PATTERN = /^-[\p{L}]/u;
+const RESOLUTION_NUMBER_YEAR_PATTERN = /^\d{5,7}-(?:1[89]\d{2}|20\d{2})$/;
+const ISO_DATE_PREFIX_PATTERN = /^(?:1[89]\d{2}|20\d{2})-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])/;
+
+type TextSpan = { start: number; end: number };
+
+function overlapsSpan(start: number, end: number, spans: TextSpan[]): boolean {
+  return spans.some((s) => start < s.end && end > s.start);
+}
+
+function findPhoneMatches(
+  text: string,
+  excludedSpans: TextSpan[] = [],
+): Array<{ start: number; end: number; sample: string }> {
+  const blocked: TextSpan[] = [...excludedSpans];
+  for (const m of text.matchAll(NON_PHONE_SPAN_PATTERN)) {
+    if (m.index !== undefined) {
+      blocked.push({ start: m.index, end: m.index + m[0].length });
+    }
+  }
+
+  const found: Array<{ start: number; end: number; sample: string }> = [];
+  for (const m of text.matchAll(PHONE_PATTERN)) {
+    const start = m.index ?? -1;
+    if (start < 0) continue;
+    const sample = m[0];
+    const end = start + sample.length;
+    if (overlapsSpan(start, end, blocked)) continue;
+
+    const digits = sample.replace(/\D/g, "");
+    if (digits.length < 9 || digits.length > 15) continue;
+    if (digits.startsWith("000")) continue;
+    if (RESOLUTION_NUMBER_YEAR_PATTERN.test(sample)) continue;
+    if (ISO_DATE_PREFIX_PATTERN.test(sample)) continue;
+
+    const before = text.slice(Math.max(0, start - 56), start);
+    const after = text.slice(end, Math.min(text.length, end + 16));
+    if (HYPHEN_CODE_LEFT_PATTERN.test(before) || HYPHEN_CODE_RIGHT_PATTERN.test(after)) continue;
+    if (NON_PHONE_PREFIX_PATTERN.test(before)) continue;
+    if (CORPORATE_RUC_PREFIX_PATTERN.test(before) && /^20\d{9}$/.test(digits)) continue;
+
+    found.push({ start, end, sample });
+  }
+  return found;
+}
 
 export function stripUnsafeControlChars(input: string): string {
   const withoutAnsi = input.replace(ANSI_ESCAPE, "").replace(/\r\n?/g, "\n");
@@ -50,22 +102,29 @@ export type PiiMatch = {
 
 export function detectPii(text: string): PiiMatch[] {
   const matches: PiiMatch[] = [];
+  const excludedPhoneSpans: TextSpan[] = [];
   for (const m of text.matchAll(ID_DOC_PATTERN)) {
     matches.push({ kind: "dni_or_id", sample: m[0] });
+    if (m.index !== undefined) {
+      excludedPhoneSpans.push({ start: m.index, end: m.index + m[0].length });
+    }
   }
   for (const m of text.matchAll(RAW_EIGHT_DIGIT_DNI)) {
     if (m[1] && !matches.some((x) => x.sample.includes(m[1] as string))) {
       matches.push({ kind: "dni_or_id", sample: m[0] });
+      if (m.index !== undefined) {
+        excludedPhoneSpans.push({ start: m.index, end: m.index + m[0].length });
+      }
     }
   }
   for (const m of text.matchAll(EMAIL_PATTERN)) {
     matches.push({ kind: "email", sample: m[0] });
-  }
-  for (const m of text.matchAll(PHONE_PATTERN)) {
-    const digits = m[0].replace(/\D/g, "");
-    if (digits.length >= 9 && digits.length <= 15) {
-      matches.push({ kind: "phone", sample: m[0] });
+    if (m.index !== undefined) {
+      excludedPhoneSpans.push({ start: m.index, end: m.index + m[0].length });
     }
+  }
+  for (const hit of findPhoneMatches(text, excludedPhoneSpans)) {
+    matches.push({ kind: "phone", sample: hit.sample });
   }
   return matches;
 }
@@ -77,10 +136,12 @@ export function redactPii(text: string): string {
     full.replace(digits, "[ID-REDACTADO]"),
   );
   out = out.replace(EMAIL_PATTERN, "[EMAIL-REDACTADO]");
-  out = out.replace(PHONE_PATTERN, (m) => {
-    const digits = m.replace(/\D/g, "");
-    return digits.length >= 9 && digits.length <= 15 ? "[TEL-REDACTADO]" : m;
-  });
+  const phoneHits = findPhoneMatches(out);
+  for (let i = phoneHits.length - 1; i >= 0; i -= 1) {
+    const hit = phoneHits[i];
+    if (!hit) continue;
+    out = `${out.slice(0, hit.start)}[TEL-REDACTADO]${out.slice(hit.end)}`;
+  }
   return out;
 }
 
