@@ -1,4 +1,4 @@
-import type { Edge, Grade, LivingVault, Person, Source } from "./types.js";
+import type { Edge, Grade, LivingVault, Person, Source, SourceKind } from "./types.js";
 
 const GRADE_ORDER: Record<Grade, number> = {
   G0: 0,
@@ -110,6 +110,14 @@ export function normalizeActKey(act: string): string {
     .slice(0, 64);
 }
 
+export function deriveIndependenceGroup(kind: SourceKind, act: string, informant: string): string {
+  const actKey = normalizeActKey(act);
+  if (kind !== "oral") return actKey;
+  const informantKey = normalizeActKey(informant);
+  if (!informantKey) return actKey;
+  return normalizeActKey(`${actKey.slice(0, 38)} ${informantKey}`);
+}
+
 export function isValidDirectImageSource(src: Source | undefined): boolean {
   if (src?.kind !== "imagen") return false;
   return Boolean(
@@ -151,7 +159,7 @@ export function computeEdgeGrade(
 
     const canonicalGroup =
       (src.sha256 && shaToGroup.get(src.sha256)) ??
-      (src.independenceGroup || normalizeActKey(src.act));
+      (src.independenceGroup || deriveIndependenceGroup(src.kind, src.act, src.informant));
     if (src.sha256 && !shaToGroup.has(src.sha256)) {
       shaToGroup.set(src.sha256, canonicalGroup);
     }

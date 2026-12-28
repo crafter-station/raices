@@ -219,7 +219,8 @@ export const COMMAND_SCHEMAS: readonly CommandSchemaEntry[] = [
       },
       independenceGroup: {
         type: "string",
-        description: "Clave de independencia (default: derivada de acto + informante).",
+        description:
+          "Clave de independencia (default: derivada de acto; en fuentes orales incluye informante).",
       },
       folio: {
         type: "string",

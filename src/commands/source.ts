@@ -2,7 +2,7 @@ import type { ParsedArgs } from "../cli/foundation/argv.js";
 import { AppError } from "../cli/foundation/error-map.js";
 import { bold, muted, ok, warn } from "../cli/platform/style.js";
 import { emitSuccess, type OutputOptions } from "../core/envelope.js";
-import { normalizeActKey } from "../core/grade.js";
+import { deriveIndependenceGroup } from "../core/grade.js";
 import {
   detectPii,
   redactPii,
@@ -165,7 +165,7 @@ function handleAdd(args: ParsedArgs, outOpts: OutputOptions): number {
   const result = withWorkspaceLock(dir, () => {
     const archive = loadArchive(dir);
     const id = nextSequentialId("S", Object.keys(archive.sources));
-    const actGroup = normalizeActKey(finalAct);
+    const actGroup = deriveIndependenceGroup(kindRaw, finalAct, finalInformant);
     const sameSha = validatedImg
       ? Object.values(archive.sources).find((s) => s.sha256 === validatedImg.sha256)
       : undefined;
