@@ -1,4 +1,5 @@
-import type { UntrustedText } from "./types.js";
+import { AppError } from "../cli/foundation/error-map.js";
+import type { Archive, LivingVault, UntrustedText } from "./types.js";
 
 function isUnsafeCodePoint(cp: number): boolean {
   if (cp <= 0x08 || cp === 0x0b || cp === 0x0c) return true;
@@ -116,22 +117,169 @@ function accentInsensitiveToken(token: string): string {
   return out;
 }
 
+function foldSpanishPhonetic(token: string): string {
+  return foldDiacritics(token)
+    .replace(/h/g, "")
+    .replace(/v/g, "b")
+    .replace(/z/g, "s")
+    .replace(/c(?=[ei])/g, "s")
+    .replace(/c/g, "k")
+    .replace(/qu/g, "k")
+    .replace(/ll/g, "y")
+    .replace(/(.)\1+/g, "$1");
+}
+
+function addTokenPhrase(patterns: Set<string>, tokens: string[], allowComma = false): void {
+  const clean = tokens.map((t) => t.trim()).filter((t) => t.length >= 2);
+  if (clean.length === 0) return;
+  const sep = allowComma ? "(?:[\\s_-]+|,\\s+)" : "[\\s_-]+";
+  patterns.add(clean.map(accentInsensitiveToken).join(sep));
+}
+
+function splitNameTokens(input: string): string[] {
+  return stripUnsafeControlChars(input)
+    .split(/[\s_-]+/)
+    .filter((p) => p.length >= 2);
+}
+
 export function buildLivingNamePatterns(names: string[]): RegExp[] {
   const patterns = new Set<string>();
   for (const raw of names) {
     const clean = stripUnsafeControlChars(raw);
     if (!clean || /^familiar\s+vivo$/i.test(clean)) continue;
-    const parts = clean.split(/[\s_-]+/).filter((p) => p.length >= 2);
+    const parts = splitNameTokens(clean);
     if (parts.length >= 2) {
-      const fullPat = parts.map(accentInsensitiveToken).join("[\\s_-]+");
-      patterns.add(fullPat);
-      const firstTwo = parts.slice(0, 2).map(accentInsensitiveToken).join("[\\s_-]+");
-      patterns.add(firstTwo);
+      addTokenPhrase(patterns, parts);
+      addTokenPhrase(patterns, parts.slice(0, 2));
     }
     if (parts[0] && parts[0].length >= 4) {
       patterns.add(accentInsensitiveToken(parts[0]));
     }
   }
+  return [...patterns]
+    .sort((a, b) => b.length - a.length)
+    .map((p) => new RegExp(`(?<![\\p{L}\\p{N}])${p}(?![\\p{L}\\p{N}])`, "giu"));
+}
+
+export function collectLivingNamePatterns(archive: Archive, vault?: LivingVault): RegExp[] {
+  const deceasedTokens = new Set<string>();
+  for (const p of Object.values(archive.persons)) {
+    if (p.living) continue;
+    for (const field of [p.givenName, p.paterno, p.materno, ...p.variants]) {
+      for (const tok of splitNameTokens(field)) {
+        deceasedTokens.add(foldDiacritics(tok));
+      }
+    }
+  }
+
+  const patterns = new Set<string>();
+
+  for (const p of Object.values(archive.persons)) {
+    if (!p.living) continue;
+    if (p.livingVaultRef && !vault?.entries[p.livingVaultRef]) {
+      throw new AppError("VAULT_ENTRY_MISSING", {
+        name: "VaultEntryMissingError",
+        human: `Falta la entrada de bóveda para ${p.id}; no se puede garantizar la redacción de su nombre en las fuentes.`,
+        hint: "Restaura vault/living.json antes de exportar.",
+        exitCode: 2,
+      });
+    }
+    const vaultEntry = p.livingVaultRef ? vault?.entries[p.livingVaultRef] : undefined;
+    const givenName = stripUnsafeControlChars(vaultEntry?.givenName ?? p.givenName);
+    const paterno = stripUnsafeControlChars(vaultEntry?.paterno ?? p.paterno);
+    const materno = stripUnsafeControlChars(vaultEntry?.materno ?? p.materno);
+    const variants = [
+      ...new Set(
+        [...p.variants, ...(vaultEntry?.variants ?? [])]
+          .map(stripUnsafeControlChars)
+          .filter(Boolean),
+      ),
+    ];
+
+    const fullCanonical = [givenName, paterno, materno].filter(Boolean).join(" ").trim();
+    if (!fullCanonical || /^familiar\s+vivo$/i.test(fullCanonical)) continue;
+
+    const givenTokens = splitNameTokens(givenName);
+    const paternoTokens = splitNameTokens(paterno);
+    const maternoTokens = splitNameTokens(materno);
+    const surnamePhonetic = new Set([...paternoTokens, ...maternoTokens].map(foldSpanishPhonetic));
+
+    const canonicalParts = splitNameTokens(fullCanonical);
+    if (canonicalParts.length >= 2) {
+      addTokenPhrase(patterns, canonicalParts);
+      addTokenPhrase(patterns, canonicalParts.slice(0, 2));
+    }
+    if (paternoTokens.length > 0 && givenTokens.length > 0) {
+      addTokenPhrase(patterns, [...paternoTokens, ...maternoTokens, ...givenTokens], true);
+      addTokenPhrase(patterns, [...paternoTokens, ...givenTokens], true);
+      if (givenTokens[0]) {
+        addTokenPhrase(patterns, [...paternoTokens, ...maternoTokens, givenTokens[0]], true);
+      }
+    }
+    if (canonicalParts[0] && canonicalParts[0].length >= 4) {
+      patterns.add(accentInsensitiveToken(canonicalParts[0]));
+    }
+
+    if (givenTokens.length >= 2) {
+      for (const gt of givenTokens) {
+        if (paternoTokens.length > 0) {
+          addTokenPhrase(patterns, [gt, ...paternoTokens, ...maternoTokens]);
+          addTokenPhrase(patterns, [gt, ...paternoTokens]);
+        }
+        if (
+          gt.length >= 4 &&
+          !surnamePhonetic.has(foldSpanishPhonetic(gt)) &&
+          !deceasedTokens.has(foldDiacritics(gt))
+        ) {
+          patterns.add(accentInsensitiveToken(gt));
+        }
+      }
+    }
+
+    for (const variant of variants) {
+      if (/^familiar\s+vivo$/i.test(variant)) continue;
+      const vParts = splitNameTokens(variant);
+      if (vParts.length === 0) continue;
+
+      const isPureSurnameVariant = vParts.every((t) => surnamePhonetic.has(foldSpanishPhonetic(t)));
+      if (isPureSurnameVariant) {
+        if (givenTokens.length > 0) {
+          addTokenPhrase(patterns, [...givenTokens, ...vParts]);
+          for (const gt of givenTokens) {
+            addTokenPhrase(patterns, [gt, ...vParts]);
+          }
+        }
+        continue;
+      }
+
+      if (vParts.length >= 2) {
+        addTokenPhrase(patterns, vParts);
+        addTokenPhrase(patterns, vParts.slice(0, 2));
+        if (vParts[0] && paternoTokens.length > 0) {
+          addTokenPhrase(patterns, [vParts[0], ...paternoTokens, ...maternoTokens]);
+          addTokenPhrase(patterns, [vParts[0], ...paternoTokens]);
+        }
+        if (
+          vParts[0] &&
+          vParts[0].length >= 4 &&
+          !surnamePhonetic.has(foldSpanishPhonetic(vParts[0])) &&
+          !deceasedTokens.has(foldDiacritics(vParts[0]))
+        ) {
+          patterns.add(accentInsensitiveToken(vParts[0]));
+        }
+      } else {
+        const tok = vParts[0] as string;
+        if (givenTokens.length > 0) {
+          addTokenPhrase(patterns, [...givenTokens, tok]);
+        }
+        if (paternoTokens.length > 0) {
+          addTokenPhrase(patterns, [tok, ...paternoTokens, ...maternoTokens]);
+          addTokenPhrase(patterns, [tok, ...paternoTokens]);
+        }
+      }
+    }
+  }
+
   return [...patterns]
     .sort((a, b) => b.length - a.length)
     .map((p) => new RegExp(`(?<![\\p{L}\\p{N}])${p}(?![\\p{L}\\p{N}])`, "giu"));

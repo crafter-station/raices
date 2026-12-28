@@ -1,6 +1,5 @@
-import { AppError } from "../cli/foundation/error-map.js";
 import { auditArchive } from "./dag-checker.js";
-import { buildLivingNamePatterns, redactLivingText, redactPii } from "./sanitize.js";
+import { collectLivingNamePatterns, redactLivingText, redactPii } from "./sanitize.js";
 import { formatPersonName } from "./store.js";
 import type { Archive, Grade, LivingVault } from "./types.js";
 
@@ -78,23 +77,10 @@ export function exportFoundBundle(
   archive: Archive,
   opts: { includeLiving: boolean; rootId?: string; vault?: LivingVault },
 ): FoundBundle {
-  const livingNames: string[] = [];
-  for (const p of Object.values(archive.persons)) {
-    if (!p.living) continue;
-    if (p.livingVaultRef && !opts.vault?.entries[p.livingVaultRef]) {
-      throw new AppError("VAULT_ENTRY_MISSING", {
-        name: "VaultEntryMissingError",
-        human: `Falta la entrada de bóveda para ${p.id}; no se puede garantizar la redacción de su nombre en las fuentes.`,
-        hint: "Restaura vault/living.json antes de exportar.",
-        exitCode: 2,
-      });
-    }
-    livingNames.push(formatPersonName(p, opts.vault));
-  }
-
+  const collectedPatterns = collectLivingNamePatterns(archive, opts.vault);
   const report = auditArchive(archive, opts.rootId);
   const edges = Object.values(archive.edges);
-  const livingPatterns = opts.includeLiving ? [] : buildLivingNamePatterns(livingNames);
+  const livingPatterns = opts.includeLiving ? [] : collectedPatterns;
   const cleanText = (text: string): string =>
     livingPatterns.length > 0 ? redactLivingText(text, livingPatterns) : redactPii(text);
 
@@ -202,7 +188,7 @@ export function exportFoundBundle(
         informant: cleanText(s.informant),
         act: cleanText(s.act),
         independenceGroup: getOpaqueGroup(s.independenceGroup),
-        folio: s.folio,
+        folio: s.folio ? cleanText(s.folio) : undefined,
         sha256: s.sha256,
         date: s.date,
         place: s.place ? cleanText(s.place) : undefined,
