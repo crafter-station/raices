@@ -553,4 +553,48 @@ describe("epistemic G0..G4 engine, anti-tamper and hard invariants", () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  test("oral sources with same --act and different informants derive distinct independenceGroup", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "raices-oral-ig-"));
+    try {
+      await runJson(["tree", "init", "--dir", dir]);
+      const o1 = await runJson([
+        "source",
+        "add",
+        "--dir",
+        dir,
+        "--title",
+        "Entrevista tio Carlos",
+        "--kind",
+        "oral",
+        "--informant",
+        "Tio Carlos",
+        "--act",
+        "Entrevista inicial",
+      ]);
+      const o2 = await runJson([
+        "source",
+        "add",
+        "--dir",
+        dir,
+        "--title",
+        "Entrevista abuela Elena",
+        "--kind",
+        "oral",
+        "--informant",
+        "Abuela Elena",
+        "--act",
+        "Entrevista inicial",
+      ]);
+      const ig1 = (o1.body.data as { source: { independenceGroup: string } }).source
+        .independenceGroup;
+      const ig2 = (o2.body.data as { source: { independenceGroup: string } }).source
+        .independenceGroup;
+      expect(ig1).toBe("entrevista-inicial-tio-carlos");
+      expect(ig2).toBe("entrevista-inicial-abuela-elena");
+      expect(ig1).not.toBe(ig2);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });
