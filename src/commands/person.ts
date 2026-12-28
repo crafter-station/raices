@@ -2,9 +2,11 @@ import type { ParsedArgs } from "../cli/foundation/argv.js";
 import { AppError } from "../cli/foundation/error-map.js";
 import { bold, dim, muted, ok, warn } from "../cli/platform/style.js";
 import { emitSuccess, type OutputOptions } from "../core/envelope.js";
+import { checkEdgeChronology } from "../core/grade.js";
 import { sanitizeNextStepArg, stripUnsafeControlChars, wrapUntrusted } from "../core/sanitize.js";
 import {
   computeArchiveStats,
+  deleteLivingVaultEntry,
   formatPersonName,
   inferLiving,
   loadArchive,
@@ -15,7 +17,14 @@ import {
   saveLivingVaultEntry,
   withWorkspaceLock,
 } from "../core/store.js";
-import type { EventFact, NextStep, Person, Sex } from "../core/types.js";
+import type {
+  EventFact,
+  LivingVault,
+  LivingVaultEntry,
+  NextStep,
+  Person,
+  Sex,
+} from "../core/types.js";
 import {
   asBoolean,
   asNumber,
@@ -33,6 +42,8 @@ export function runPerson(verb: string, args: ParsedArgs, outOpts: OutputOptions
   switch (verb) {
     case "add":
       return handleAdd(args, outOpts);
+    case "update":
+      return handleUpdate(args, outOpts);
     case "get":
       return handleGet(args, outOpts);
     case "list":
@@ -41,7 +52,7 @@ export function runPerson(verb: string, args: ParsedArgs, outOpts: OutputOptions
       throw new AppError("UNKNOWN_VERB", {
         name: "UnknownVerbError",
         human: `Subcomando desconocido para \`person\`: ${verb || "(vacío)"}.`,
-        hint: "Usa `raices person add|get|list`.",
+        hint: "Usa `raices person add|update|get|list`.",
         exitCode: 2,
       });
   }
@@ -221,6 +232,355 @@ function handleAdd(args: ParsedArgs, outOpts: OutputOptions): number {
       if (dryRun)
         return `${warn("[dry-run]")} Se agregaría ${bold(label)} (vivo=${outcome.person.living}).`;
       return formatDeltaLine(`+1 persona ${label}`, outcome.before, outcome.after);
+    },
+  );
+  return 0;
+}
+
+function handleUpdate(args: ParsedArgs, outOpts: OutputOptions): number {
+  validateRequestedFields(outOpts.fields, ["person", "stats", "vaultStored", "dryRun"]);
+  const params = mergeParams<{
+    id?: string;
+    given?: string;
+    paterno?: string;
+    materno?: string;
+    variant?: string | string[];
+    sex?: string;
+    birthYear?: number;
+    birthApprox?: boolean;
+    birthPlace?: string;
+    parish?: string;
+    jurisdictionParent?: string;
+    deathYear?: number;
+    deathPlace?: string;
+    living?: boolean;
+    root?: boolean;
+    note?: string;
+  }>(args, [
+    "id",
+    "given",
+    "paterno",
+    "materno",
+    "variant",
+    "sex",
+    "birthYear",
+    "birthApprox",
+    "birthPlace",
+    "parish",
+    "jurisdictionParent",
+    "deathYear",
+    "deathPlace",
+    "living",
+    "root",
+    "note",
+  ]);
+
+  const id =
+    asString(args._[2]) ??
+    requireString(params.id, "id", "raices person update P-001 --birth-year 1905");
+
+  const hasUpdate = [
+    params.given,
+    params.paterno,
+    params.materno,
+    params.variant,
+    params.sex,
+    params.birthYear,
+    params.birthApprox,
+    params.birthPlace,
+    params.parish,
+    params.jurisdictionParent,
+    params.deathYear,
+    params.deathPlace,
+    params.living,
+    params.root,
+    params.note,
+  ].some((v) => v !== undefined);
+
+  if (!hasUpdate) {
+    throw new AppError("NOTHING_TO_UPDATE", {
+      name: "NothingToUpdateError",
+      human: `No se especificó ningún campo para actualizar en ${id}.`,
+      hint: "Pasa al menos un flag como `--given`, `--birth-year`, `--death-year`, `--variant` o `--note`.",
+      exitCode: 2,
+    });
+  }
+
+  const nextGivenInput =
+    params.given !== undefined
+      ? stripUnsafeControlChars(requireString(params.given, "given", '--given "Maria"'))
+      : undefined;
+  const nextPaternoInput =
+    params.paterno !== undefined
+      ? stripUnsafeControlChars(asString(params.paterno) ?? "")
+      : undefined;
+  const nextMaternoInput =
+    params.materno !== undefined
+      ? stripUnsafeControlChars(asString(params.materno) ?? "")
+      : undefined;
+  const incomingVariants = asStringArray(params.variant)
+    .map(stripUnsafeControlChars)
+    .filter(Boolean);
+
+  let nextSexInput: Sex | undefined;
+  if (params.sex !== undefined) {
+    const sexRaw = (asString(params.sex) ?? "").toUpperCase();
+    if (sexRaw !== "M" && sexRaw !== "F" && sexRaw !== "U") {
+      throw new AppError("INVALID_SEX", {
+        name: "InvalidSexError",
+        human: `Sexo inválido: ${sexRaw}.`,
+        hint: "Usa `--sex M`, `--sex F` o `--sex U`.",
+        exitCode: 2,
+      });
+    }
+    nextSexInput = sexRaw;
+  }
+
+  const birthYearInput = asNumber(params.birthYear, "birth-year");
+  const birthApproxInput = asBoolean(params.birthApprox);
+  const birthPlaceInput =
+    params.birthPlace !== undefined
+      ? stripUnsafeControlChars(asString(params.birthPlace) ?? "")
+      : undefined;
+  const parishInput =
+    params.parish !== undefined
+      ? stripUnsafeControlChars(asString(params.parish) ?? "")
+      : undefined;
+  const jurisdictionParentInput =
+    params.jurisdictionParent !== undefined
+      ? stripUnsafeControlChars(asString(params.jurisdictionParent) ?? "")
+      : undefined;
+  const deathYearInput = asNumber(params.deathYear, "death-year");
+  const deathPlaceInput =
+    params.deathPlace !== undefined
+      ? stripUnsafeControlChars(asString(params.deathPlace) ?? "")
+      : undefined;
+  const explicitLiving = asBoolean(params.living);
+  const setAsRoot = asBoolean(params.root);
+  const noteText =
+    params.note !== undefined ? stripUnsafeControlChars(asString(params.note) ?? "") : undefined;
+  const dryRun = Boolean(args.dryRun);
+  const dir = resolveWorkspaceDir(asString(args.dir));
+
+  const outcome = withWorkspaceLock(dir, () => {
+    const archive = loadArchive(dir);
+    const existing = archive.persons[id];
+    if (!existing) {
+      throw new AppError("PERSON_NOT_FOUND", {
+        name: "PersonNotFoundError",
+        human: `No existe la persona ${id}.`,
+        hint: `Ejecuta \`raices person list --dir ${dir}\` para ver los IDs registrados.`,
+        exitCode: 2,
+      });
+    }
+
+    const vault: LivingVault | undefined = archive.config.privateLivingMode
+      ? loadLivingVault(dir)
+      : undefined;
+    const vaultEntry = existing.livingVaultRef
+      ? vault?.entries[existing.livingVaultRef]
+      : undefined;
+
+    const curGiven = vaultEntry?.givenName ?? existing.givenName;
+    const curPaterno = vaultEntry?.paterno ?? existing.paterno;
+    const curMaterno = vaultEntry?.materno ?? existing.materno;
+    const curVariants = vaultEntry?.variants ?? existing.variants;
+    const curBirth = vaultEntry?.birth ?? existing.birth;
+    const curVaultNote = vaultEntry?.notes;
+
+    const given = nextGivenInput ?? curGiven;
+    const paterno = nextPaternoInput ?? curPaterno;
+    const materno = nextMaternoInput ?? curMaterno;
+    const variants = [...new Set([...curVariants, ...incomingVariants])];
+    const sex = nextSexInput ?? existing.sex;
+
+    const hasBirthChange =
+      birthYearInput !== undefined ||
+      birthApproxInput !== undefined ||
+      birthPlaceInput !== undefined ||
+      parishInput !== undefined ||
+      jurisdictionParentInput !== undefined;
+    const birth: EventFact | undefined = hasBirthChange
+      ? {
+          ...curBirth,
+          ...(birthYearInput !== undefined ? { year: birthYearInput } : {}),
+          ...(birthApproxInput !== undefined ? { approximate: birthApproxInput } : {}),
+          ...(birthPlaceInput !== undefined ? { place: birthPlaceInput || undefined } : {}),
+          ...(parishInput !== undefined ? { parish: parishInput || undefined } : {}),
+          ...(jurisdictionParentInput !== undefined
+            ? { jurisdictionParent: jurisdictionParentInput || undefined }
+            : {}),
+        }
+      : curBirth;
+
+    const hasDeathChange = deathYearInput !== undefined || deathPlaceInput !== undefined;
+    const death: EventFact | undefined = hasDeathChange
+      ? {
+          ...existing.death,
+          ...(deathYearInput !== undefined ? { year: deathYearInput } : {}),
+          ...(deathPlaceInput !== undefined ? { place: deathPlaceInput || undefined } : {}),
+        }
+      : existing.death;
+
+    if (birth?.year !== undefined && death?.year !== undefined && death.year < birth.year) {
+      throw new AppError("IMPOSSIBLE_DATES", {
+        name: "ImpossibleDatesError",
+        human: `Año de defunción (${death.year}) anterior al de nacimiento (${birth.year}).`,
+        hint: "Revisa --birth-year y --death-year antes de guardar.",
+        exitCode: 2,
+      });
+    }
+
+    const currentYear = new Date().getUTCFullYear();
+    let living: boolean;
+    if (explicitLiving !== undefined) {
+      living = explicitLiving;
+    } else if (death?.year !== undefined) {
+      living = false;
+    } else if (birthYearInput !== undefined && currentYear - birthYearInput > 110) {
+      living = false;
+    } else {
+      living = existing.living;
+    }
+
+    const useVault = archive.config.privateLivingMode && living;
+    const now = new Date().toISOString();
+
+    const nextNotes = useVault
+      ? []
+      : [
+          ...existing.notes,
+          ...(existing.livingVaultRef && curVaultNote ? [wrapUntrusted(curVaultNote)] : []),
+          ...(noteText ? [wrapUntrusted(noteText)] : []),
+        ];
+
+    const updatedPerson: Person = {
+      ...existing,
+      givenName: useVault ? "Familiar" : given,
+      paterno: useVault ? "Vivo" : paterno,
+      materno: useVault ? "" : materno,
+      variants: useVault ? [] : variants,
+      sex,
+      living,
+      livingVaultRef: useVault ? id : undefined,
+      birth: useVault ? undefined : birth,
+      death,
+      notes: nextNotes,
+      updatedAt: now,
+    };
+
+    const nextVaultEntry: LivingVaultEntry | undefined = useVault
+      ? {
+          personId: id,
+          givenName: given,
+          paterno,
+          materno,
+          variants,
+          birth,
+          birthDate: birth?.year !== undefined ? String(birth.year) : undefined,
+          notes:
+            [
+              curVaultNote,
+              ...(existing.livingVaultRef ? [] : existing.notes.map((n) => n.text)),
+              noteText,
+            ]
+              .filter(Boolean)
+              .join("\n") || undefined,
+        }
+      : undefined;
+
+    const effectiveVault: LivingVault | undefined = vault ? structuredClone(vault) : undefined;
+    if (effectiveVault) {
+      if (nextVaultEntry) {
+        effectiveVault.entries[id] = nextVaultEntry;
+      } else if (existing.livingVaultRef) {
+        delete effectiveVault.entries[existing.livingVaultRef];
+      }
+    }
+
+    const candidatePersons = { ...archive.persons, [id]: updatedPerson };
+    for (const edge of Object.values(archive.edges)) {
+      if (edge.childId !== id && edge.parentId !== id) continue;
+      const chrono = checkEdgeChronology(
+        candidatePersons[edge.childId],
+        candidatePersons[edge.parentId],
+        edge.role,
+        effectiveVault,
+      );
+      if (chrono.impossible.length > 0) {
+        throw new AppError("IMPOSSIBLE_CHRONOLOGY", {
+          name: "ImpossibleChronologyError",
+          human: chrono.impossible[0] ?? `Cronología imposible en la arista ${edge.id}.`,
+          hint: "Corrige las fechas antes de actualizar o verifica si se trata de un homónimo.",
+          exitCode: 2,
+        });
+      }
+    }
+
+    const before = computeArchiveStats(archive);
+    if (dryRun) {
+      const clone = structuredClone(archive);
+      clone.persons[id] = updatedPerson;
+      if (setAsRoot) clone.config.rootPersonId = id;
+      return {
+        person: updatedPerson,
+        before,
+        after: computeArchiveStats(clone),
+        vaultStored: useVault,
+        revision: archive.config.revision,
+      };
+    }
+
+    if (nextVaultEntry) {
+      saveLivingVaultEntry(dir, nextVaultEntry);
+    } else if (existing.livingVaultRef) {
+      deleteLivingVaultEntry(dir, existing.livingVaultRef);
+    }
+
+    archive.persons[id] = updatedPerson;
+    if (setAsRoot) archive.config.rootPersonId = id;
+    saveArchive(
+      dir,
+      archive,
+      "person.update",
+      `raices person update ${id}`,
+      { personId: id, living, vaultStored: useVault },
+      effectiveVault,
+    );
+    return {
+      person: updatedPerson,
+      before,
+      after: computeArchiveStats(archive),
+      vaultStored: useVault,
+      revision: archive.config.revision,
+    };
+  });
+
+  const safeDir = sanitizeNextStepArg(dir);
+  const nextSteps: NextStep[] = [
+    {
+      cmd: `raices person get ${outcome.person.id} --dir ${safeDir}`,
+      why: `Ver el dossier actualizado de ${outcome.person.id}`,
+    },
+    {
+      cmd: `raices tree audit --dir ${safeDir}`,
+      why: "Verificar cronología y eslabones tras la actualización",
+    },
+  ];
+
+  emitSuccess(
+    { person: outcome.person, stats: outcome.after, vaultStored: outcome.vaultStored, dryRun },
+    { revision: outcome.revision, dryRun },
+    nextSteps,
+    outOpts,
+    () => {
+      const label = outcome.vaultStored
+        ? `${outcome.person.id} [bóveda privada]`
+        : `${outcome.person.id} ${formatPersonName(outcome.person)}`;
+      if (dryRun) {
+        return `${warn("[dry-run]")} Se actualizaría ${bold(label)} (vivo=${outcome.person.living}).`;
+      }
+      return formatDeltaLine(`actualizada persona ${label}`, outcome.before, outcome.after);
     },
   );
   return 0;

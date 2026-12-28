@@ -350,6 +350,15 @@ export function saveLivingVaultEntry(dir: string, entry: LivingVaultEntry): Livi
   return vault;
 }
 
+export function deleteLivingVaultEntry(dir: string, personId: string): LivingVault {
+  const vault = loadLivingVault(dir);
+  if (personId in vault.entries) {
+    delete vault.entries[personId];
+    atomicWriteJson(join(dir, VAULT_FILE), vault, { mode: 0o600 });
+  }
+  return vault;
+}
+
 export function validateImageFile(filePath: string): {
   raw: Buffer;
   sha256: string;

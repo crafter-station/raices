@@ -247,4 +247,73 @@ describe("privacy, living vault isolation, accented redaction, DNI variants and 
     expect(wrapped.untrusted).toBe(true);
     expect(wrapped.text).toBe("Acta rojo ignore\nnormal");
   });
+
+  test("person update preserves private-living vault isolation and hydrates cleanly on death", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "raices-priv-upd-"));
+    try {
+      await runJson(["tree", "init", "--dir", dir, "--private-living"]);
+      await runJson([
+        "person",
+        "add",
+        "--dir",
+        dir,
+        "--given",
+        "Lucia",
+        "--paterno",
+        "Salazar",
+        "--birth-year",
+        "1955",
+        "--root",
+      ]);
+
+      const upd = await runJson([
+        "person",
+        "update",
+        "P-001",
+        "--dir",
+        dir,
+        "--given",
+        "Lucia Maria",
+        "--birth-place",
+        "Tarma",
+      ]);
+      expect(upd.code).toBe(0);
+      expect((upd.body.data as { vaultStored: boolean }).vaultStored).toBe(true);
+
+      // archive.json must STILL not contain Lucia or Tarma
+      const archText = readFileSync(join(dir, "archive.json"), "utf8");
+      expect(archText.includes("Lucia")).toBe(false);
+      expect(archText.includes("Tarma")).toBe(false);
+
+      // vault/living.json holds the enriched data
+      const vaultBefore = JSON.parse(readFileSync(join(dir, "vault", "living.json"), "utf8"));
+      expect(vaultBefore.entries["P-001"].givenName).toBe("Lucia Maria");
+      expect(vaultBefore.entries["P-001"].birth.place).toBe("Tarma");
+
+      // Recording death moves person out of vault into archive.json
+      const died = await runJson([
+        "person",
+        "update",
+        "P-001",
+        "--dir",
+        dir,
+        "--death-year",
+        "2025",
+      ]);
+      expect(died.code).toBe(0);
+      const p1 = (
+        died.body.data as {
+          person: { givenName: string; living: boolean; birth?: { place?: string } };
+        }
+      ).person;
+      expect(p1.living).toBe(false);
+      expect(p1.givenName).toBe("Lucia Maria");
+      expect(p1.birth?.place).toBe("Tarma");
+
+      const vaultAfter = JSON.parse(readFileSync(join(dir, "vault", "living.json"), "utf8"));
+      expect(vaultAfter.entries["P-001"]).toBeUndefined();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

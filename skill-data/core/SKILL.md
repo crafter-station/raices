@@ -25,6 +25,7 @@ Sigue este orden estricto para no quemar tokens en dead-ends ni repetir consulta
 3. **Lee dossiers cortos:** usa `raices person get <ID> --depth 1` (~1-2 KB) en vez de leer `archive.json` completo.
 4. **Registra toda evidencia en disco:**
    - Fuente primero: `raices source add ...`
+   - Enriquece personas existentes cuando aparezcan nuevos datos (segundo nombre, año, parroquia, defunción o variante): `raices person update <ID> ...`
    - Arista despues: `raices edge add --child <ID> --parent <ID> --role father|mother --source <S-ID> --states directa|indirecta|no`
    - **Nunca intentes pasar `--grade` ni `--verified`**: el CLI los rechaza porque calcula `G0..G4` deterministicamente.
 5. **Registra cada busqueda y pagina:**

@@ -101,10 +101,10 @@ Abre Claude Code, Codex o fx y pega esto:
 
 | Comando | Qué hace |
 | :--- | :--- |
-| `raices schema [op]` | Esquema JSON versionado (`version: 1`) de las 26 operaciones |
+| `raices schema [op]` | Esquema JSON versionado (`version: 1`) de las 27 operaciones |
 | `raices skills list\|get\|path` | Sirve las skills embebidas (`core`, `peru`, `latam`) sincronizadas con el binario |
 | `raices tree init\|status\|audit\|export` | Inicializa, muestra árbol ASCII, detecta el eslabón más débil y exporta (`html`, `gedcom7`, `found`) |
-| `raices person add\|get\|list` | Registra personas con doble apellido, variantes y dossier compacto (`--depth 1`) |
+| `raices person add\|update\|get\|list` | Registra y enriquece personas con doble apellido, variantes y dossier compacto (`--depth 1`) |
 | `raices source add\|list` | Registra fuentes (`oral`, `indice`, `aviso_oficial`, `imagen`) con validación de magia y hash |
 | `raices edge add\|resolve` | Crea aristas `hijo -> padre` con grado calculado y resuelve conflictos con motivo auditado |
 | `raices catalog check` | Consulta cobertura offline de archivos LATAM antes de buscar |
