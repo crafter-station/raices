@@ -42,7 +42,7 @@ describe("contract & schema parity", () => {
       pairs.add(pair);
       expect(getCommandSchema(c.id)?.id).toBe(c.id);
     }
-    expect(COMMAND_SCHEMAS.length).toBe(26);
+    expect(COMMAND_SCHEMAS.length).toBe(27);
   });
 
   test("embedded evergreen skills list, get (--full, --ref, --all, --raw), path and ref traversal rejection", async () => {
@@ -220,6 +220,173 @@ describe("contract & schema parity", () => {
       ]);
       expect(okRes.code).toBe(0);
       expect(Object.keys(JSON.parse(okRes.stdout).data.items[0])).toEqual(["id", "paterno"]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("person update enriches fields, enforces chronology against edges and honors --dry-run", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "raices-person-update-"));
+    try {
+      await captureRun(["tree", "init", "--dir", dir, "--json"]);
+      await captureRun([
+        "person",
+        "add",
+        "--dir",
+        dir,
+        "--given",
+        "Fiorella",
+        "--paterno",
+        "Cortez",
+        "--materno",
+        "Rosas",
+        "--variant",
+        "Cortes",
+        "--birth-year",
+        "2000",
+        "--root",
+        "--json",
+      ]);
+      await captureRun([
+        "person",
+        "add",
+        "--dir",
+        dir,
+        "--given",
+        "Carlos",
+        "--paterno",
+        "Cortez",
+        "--birth-year",
+        "1970",
+        "--json",
+      ]);
+      await captureRun([
+        "source",
+        "add",
+        "--dir",
+        dir,
+        "--title",
+        "Oral",
+        "--kind",
+        "oral",
+        "--informant",
+        "Familiar",
+        "--act",
+        "Entrevista",
+        "--json",
+      ]);
+      await captureRun([
+        "edge",
+        "add",
+        "--dir",
+        dir,
+        "--child",
+        "P-001",
+        "--parent",
+        "P-002",
+        "--role",
+        "father",
+        "--source",
+        "S-001",
+        "--states",
+        "directa",
+        "--json",
+      ]);
+
+      // No fields fails with NOTHING_TO_UPDATE
+      const noop = await captureRun(["person", "update", "P-001", "--dir", dir, "--json"]);
+      expect(noop.code).toBe(2);
+      expect(JSON.parse(noop.stdout).error.code).toBe("NOTHING_TO_UPDATE");
+
+      // Dry-run does not mutate disk
+      const dry = await captureRun([
+        "person",
+        "update",
+        "P-001",
+        "--dir",
+        dir,
+        "--given",
+        "Ingrid Fiorella",
+        "--dry-run",
+        "--json",
+      ]);
+      expect(dry.code).toBe(0);
+      expect(JSON.parse(dry.stdout).data.person.givenName).toBe("Ingrid Fiorella");
+      const rawBefore = JSON.parse(readFileSync(join(dir, "archive.json"), "utf8"));
+      expect(rawBefore.persons["P-001"].givenName).toBe("Fiorella");
+
+      // Real update merges birth, deduplicates variants, appends note
+      const upd = await captureRun([
+        "person",
+        "update",
+        "P-001",
+        "--dir",
+        dir,
+        "--given",
+        "Ingrid Fiorella",
+        "--variant",
+        "Cortes,Cortéz",
+        "--birth-place",
+        "Tarma, Junin",
+        "--parish",
+        "Santa Ana de Tarma",
+        "--note",
+        "Nombre completo confirmado en publicacion UNMSM",
+        "--json",
+      ]);
+      expect(upd.code).toBe(0);
+      const p1 = JSON.parse(upd.stdout).data.person;
+      expect(p1.givenName).toBe("Ingrid Fiorella");
+      expect(p1.variants).toEqual(["Cortes", "Cortéz"]);
+      expect(p1.birth.year).toBe(2000);
+      expect(p1.birth.place).toBe("Tarma, Junin");
+      expect(p1.birth.parish).toBe("Santa Ana de Tarma");
+      expect(p1.notes.length).toBe(1);
+      expect(p1.notes[0].untrusted).toBe(true);
+
+      // Impossible dates on self rejected
+      const badSelf = await captureRun([
+        "person",
+        "update",
+        "P-002",
+        "--dir",
+        dir,
+        "--death-year",
+        "1960",
+        "--json",
+      ]);
+      expect(badSelf.code).toBe(2);
+      expect(JSON.parse(badSelf.stdout).error.code).toBe("IMPOSSIBLE_DATES");
+
+      // Impossible chronology against existing edge E-001 rejected
+      const badEdge = await captureRun([
+        "person",
+        "update",
+        "P-002",
+        "--dir",
+        dir,
+        "--birth-year",
+        "1995",
+        "--json",
+      ]);
+      expect(badEdge.code).toBe(2);
+      expect(JSON.parse(badEdge.stdout).error.code).toBe("IMPOSSIBLE_CHRONOLOGY");
+
+      // Setting death-year flips living to false automatically
+      const deceased = await captureRun([
+        "person",
+        "update",
+        "P-002",
+        "--dir",
+        dir,
+        "--death-year",
+        "2024",
+        "--death-place",
+        "Tarma",
+        "--json",
+      ]);
+      expect(deceased.code).toBe(0);
+      expect(JSON.parse(deceased.stdout).data.person.living).toBe(false);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
