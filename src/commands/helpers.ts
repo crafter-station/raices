@@ -173,7 +173,7 @@ export function mergeParams<T extends Record<string, unknown>>(
   return merged as T;
 }
 
-function camelToKebab(s: string): string {
+export function camelToKebab(s: string): string {
   return s.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`);
 }
 

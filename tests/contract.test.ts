@@ -161,6 +161,22 @@ describe("contract & schema parity", () => {
     }
   });
 
+  test("subcommand --help renders kebab-case flags and prints --dir once", async () => {
+    const initHelp = await captureRun(["tree", "init", "--help"]);
+    expect(initHelp.code).toBe(0);
+    expect(initHelp.stdout).toContain("--private-living");
+    expect(initHelp.stdout).toContain("--dry-run");
+    expect(initHelp.stdout).not.toContain("--privateLiving");
+    expect(initHelp.stdout).not.toContain("--dryRun");
+    expect((initHelp.stdout.match(/^\s+--dir\b/gm) ?? []).length).toBe(1);
+
+    const personHelp = await captureRun(["person", "add", "--help"]);
+    expect(personHelp.code).toBe(0);
+    expect(personHelp.stdout).toContain("--birth-year");
+    expect(personHelp.stdout).toContain("--jurisdiction-parent");
+    expect(personHelp.stdout).not.toContain("--birthYear");
+  });
+
   test("invalid --fields on mutating command fails BEFORE writing to disk", async () => {
     const dir = mkdtempSync(join(tmpdir(), "raices-fields-"));
     try {
