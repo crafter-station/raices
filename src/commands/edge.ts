@@ -26,8 +26,8 @@ import type {
   Person,
 } from "../core/types.js";
 import {
+  asRepeatedStringArray,
   asString,
-  asStringArray,
   formatDeltaLine,
   mergeParams,
   renderAlignedTable,
@@ -155,7 +155,7 @@ function handleAdd(args: ParsedArgs, outOpts: OutputOptions): number {
       exitCode: 2,
     });
   }
-  const conflictTexts = asStringArray(params.conflict);
+  const conflictTexts = asRepeatedStringArray(params.conflict);
   const dryRun = Boolean(args.dryRun);
   const dir = resolveWorkspaceDir(asString(args.dir));
 
