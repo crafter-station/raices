@@ -393,6 +393,14 @@ export function storeImageObject(
   return { sha256, objectPath: relPath, bytes, ext };
 }
 
+export type DirectLineStats = {
+  ancestorsCount: number;
+  edgesCount: number;
+  byGrade: Record<Grade, number>;
+  documentedPct: number;
+  primaryImagePct: number;
+};
+
 export type ArchiveStats = {
   personsCount: number;
   livingCount: number;
@@ -402,9 +410,10 @@ export type ArchiveStats = {
   documentedPct: number;
   primaryImagePct: number;
   maxGeneration: number;
+  directLine: DirectLineStats;
 };
 
-export function computeArchiveStats(archive: Archive): ArchiveStats {
+export function computeArchiveStats(archive: Archive, explicitRootId?: string): ArchiveStats {
   const persons = Object.values(archive.persons);
   const edges = Object.values(archive.edges);
   const byGrade: Record<Grade, number> = { G0: 0, G1: 0, G2: 0, G3: 0, G4: 0 };
@@ -416,29 +425,53 @@ export function computeArchiveStats(archive: Archive): ArchiveStats {
   const primaryImagePct = edges.length > 0 ? Math.round((primary / edges.length) * 100) : 0;
 
   let maxGen = persons.length > 0 ? 1 : 0;
-  const rootId = archive.config.rootPersonId ?? persons[0]?.id;
+  const directByGrade: Record<Grade, number> = { G0: 0, G1: 0, G2: 0, G3: 0, G4: 0 };
+  let directEdgesCount = 0;
+  let directAncestorsCount = 0;
+
+  const rootId = explicitRootId ?? archive.config.rootPersonId ?? persons[0]?.id;
   if (rootId && archive.persons[rootId]) {
-    const up = new Map<string, string[]>();
+    const up = new Map<string, (typeof edges)[number][]>();
     for (const e of edges) {
       const list = up.get(e.childId) ?? [];
-      list.push(e.parentId);
+      list.push(e);
       up.set(e.childId, list);
     }
     const gen = new Map<string, number>([[rootId, 1]]);
+    const seenEdge = new Set<string>();
     const queue = [rootId];
     while (queue.length > 0) {
       const cur = queue.shift();
       if (!cur) break;
       const g = gen.get(cur) ?? 1;
       if (g > maxGen) maxGen = g;
-      for (const pid of up.get(cur) ?? []) {
-        if (!gen.has(pid)) {
-          gen.set(pid, g + 1);
-          queue.push(pid);
+      for (const e of up.get(cur) ?? []) {
+        if (!archive.persons[e.parentId]) continue;
+        if (!seenEdge.has(e.id)) {
+          seenEdge.add(e.id);
+          directEdgesCount += 1;
+          directByGrade[e.grade] += 1;
+        }
+        if (!gen.has(e.parentId)) {
+          gen.set(e.parentId, g + 1);
+          queue.push(e.parentId);
         }
       }
     }
+    directAncestorsCount = Math.max(0, gen.size - 1);
   }
+
+  const directDocumented = directByGrade.G2 + directByGrade.G3 + directByGrade.G4;
+  const directPrimary = directByGrade.G3 + directByGrade.G4;
+  const directLine: DirectLineStats = {
+    ancestorsCount: directAncestorsCount,
+    edgesCount: directEdgesCount,
+    byGrade: directByGrade,
+    documentedPct:
+      directEdgesCount > 0 ? Math.round((directDocumented / directEdgesCount) * 100) : 0,
+    primaryImagePct:
+      directEdgesCount > 0 ? Math.round((directPrimary / directEdgesCount) * 100) : 0,
+  };
 
   return {
     personsCount: persons.length,
@@ -449,6 +482,7 @@ export function computeArchiveStats(archive: Archive): ArchiveStats {
     documentedPct,
     primaryImagePct,
     maxGeneration: maxGen,
+    directLine,
   };
 }
 

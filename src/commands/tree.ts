@@ -120,7 +120,7 @@ function handleStatus(args: ParsedArgs, outOpts: OutputOptions): number {
   const dir = resolveWorkspaceDir(asString(args.dir));
   const archive = loadArchive(dir);
   const rootId = asString(params.root) ?? archive.config.rootPersonId;
-  const stats = computeArchiveStats(archive);
+  const stats = computeArchiveStats(archive, rootId);
   const report = auditArchive(archive, rootId);
 
   const nextSteps: NextStep[] = [];
@@ -152,18 +152,22 @@ function handleStatus(args: ParsedArgs, outOpts: OutputOptions): number {
     nextSteps,
     outOpts,
     () => {
-      const vault = loadLivingVault(dir);
+      const displayVault = loadLivingVault(dir);
+      const hasCollaterals = stats.directLine.edgesCount !== stats.edgesCount;
+      const gradeSummary = hasCollaterals
+        ? `Línea directa (${stats.directLine.edgesCount} aristas): ${styleGrade("G4")}=${stats.directLine.byGrade.G4}  ${styleGrade("G3")}=${stats.directLine.byGrade.G3}  ${styleGrade("G2")}=${stats.directLine.byGrade.G2}  ${styleGrade("G1")}=${stats.directLine.byGrade.G1}  ${styleGrade("G0")}=${stats.directLine.byGrade.G0}  ${muted(`(>=G2: ${stats.directLine.documentedPct}% · total archivo: ${stats.documentedPct}%)`)}`
+        : `Grados: ${styleGrade("G4")}=${stats.byGrade.G4}  ${styleGrade("G3")}=${stats.byGrade.G3}  ${styleGrade("G2")}=${stats.byGrade.G2}  ${styleGrade("G1")}=${stats.byGrade.G1}  ${styleGrade("G0")}=${stats.byGrade.G0}  ${muted(`(evidencia >=G2: ${stats.documentedPct}%)`)}`;
       const lines = [
         `${bold(archive.config.title)} ${muted(`(rev ${archive.config.revision})`)}`,
         `${bold(String(stats.personsCount))} personas (${stats.livingCount} vivas) · ${bold(String(stats.edgesCount))} aristas · ${bold(String(stats.sourcesCount))} fuentes · ${bold(String(stats.maxGeneration))} gen`,
-        `Grados: ${styleGrade("G4")}=${stats.byGrade.G4}  ${styleGrade("G3")}=${stats.byGrade.G3}  ${styleGrade("G2")}=${stats.byGrade.G2}  ${styleGrade("G1")}=${stats.byGrade.G1}  ${styleGrade("G0")}=${stats.byGrade.G0}  ${muted(`(evidencia >=G2: ${stats.documentedPct}%)`)}`,
+        gradeSummary,
       ];
       if (report.weakestLink) {
         lines.push(
           `${warn("!")} Eslabón más débil: ${bold(report.weakestLink.edgeId)} [${styleGrade(report.weakestLink.grade)}] ${report.weakestLink.childName} <- ${report.weakestLink.parentName} (${report.weakestLink.ancestorsBehind} detrás)`,
         );
       }
-      lines.push("", renderAsciiTree(archive, rootId, vault));
+      lines.push("", renderAsciiTree(archive, rootId, displayVault));
       return lines.join("\n");
     },
   );

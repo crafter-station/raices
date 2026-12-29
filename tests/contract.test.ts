@@ -505,4 +505,325 @@ describe("contract & schema parity", () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  test("verify blind nextSteps resolves actual linked edges", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "raices-blind-next-"));
+    const outDir = join(dir, "blind-out");
+    const pngPath = join(dir, "scan.png");
+    const minimalPng = Buffer.from(
+      "89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8cfc000000301010018dd8db00000000049454e44ae426082",
+      "hex",
+    );
+    try {
+      const { writeFileSync } = await import("node:fs");
+      writeFileSync(pngPath, minimalPng);
+      await captureRun(["tree", "init", "--dir", dir, "--json"]);
+      await captureRun([
+        "person",
+        "add",
+        "--dir",
+        dir,
+        "--given",
+        "Raiz",
+        "--paterno",
+        "Uno",
+        "--json",
+      ]);
+      await captureRun([
+        "person",
+        "add",
+        "--dir",
+        dir,
+        "--given",
+        "Madre",
+        "--paterno",
+        "Dos",
+        "--json",
+      ]);
+      await captureRun([
+        "person",
+        "add",
+        "--dir",
+        dir,
+        "--given",
+        "Primitiva",
+        "--paterno",
+        "Garayar",
+        "--death-year",
+        "1919",
+        "--json",
+      ]);
+      await captureRun([
+        "person",
+        "add",
+        "--dir",
+        dir,
+        "--given",
+        "Luis",
+        "--paterno",
+        "Garayar",
+        "--birth-year",
+        "1864",
+        "--living=false",
+        "--json",
+      ]);
+      await captureRun([
+        "source",
+        "add",
+        "--dir",
+        dir,
+        "--title",
+        "Acta Palpa 1919",
+        "--kind",
+        "imagen",
+        "--informant",
+        "Parroquia Palpa",
+        "--act",
+        "Defuncion 1919",
+        "--folio",
+        "f.61 #251",
+        "--file",
+        pngPath,
+        "--quote",
+        "hija legitima de Luis Garayar",
+        "--json",
+      ]);
+      await captureRun([
+        "edge",
+        "add",
+        "--dir",
+        dir,
+        "--child",
+        "P-003",
+        "--parent",
+        "P-004",
+        "--role",
+        "father",
+        "--source",
+        "S-001",
+        "--states",
+        "directa",
+        "--json",
+      ]);
+
+      const blind = await captureRun([
+        "verify",
+        "blind",
+        "--dir",
+        dir,
+        "--source",
+        "S-001",
+        "--out",
+        outDir,
+        "--json",
+      ]);
+      expect(blind.code).toBe(0);
+      const parsed = JSON.parse(blind.stdout);
+      expect(parsed.nextSteps[0].cmd).toContain("--child P-003 --parent P-004 --source S-001");
+      expect(parsed.nextSteps[0].cmd).not.toContain("P-001");
+      expect(parsed.nextSteps[0].cmd).not.toContain("google/gemini-4-neon");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("source add nextSteps resolves real gaps/weakestLink and tree status separates directLine stats from collaterals", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "raices-directline-"));
+    try {
+      await captureRun(["tree", "init", "--dir", dir, "--json"]);
+
+      // Empty archive uses placeholders, never hardcoded P-001/P-002
+      const srcEmpty = await captureRun([
+        "source",
+        "add",
+        "--dir",
+        dir,
+        "--title",
+        "Fuente inicial",
+        "--kind",
+        "oral",
+        "--informant",
+        "Familia",
+        "--act",
+        "Entrevista 1",
+        "--json",
+      ]);
+      expect(srcEmpty.code).toBe(0);
+      const emptyNext = JSON.parse(srcEmpty.stdout).nextSteps[0].cmd as string;
+      expect(emptyNext).toContain("--child <CHILD_ID> --parent <PARENT_ID>");
+      expect(emptyNext).not.toContain("P-001");
+
+      // Build root P-001 -> father P-002 (G2), father P-002 -> grandfather P-003 (G0), plus collateral sibling P-004 -> P-002 (G1)
+      await captureRun([
+        "person",
+        "add",
+        "--dir",
+        dir,
+        "--given",
+        "Raiz",
+        "--paterno",
+        "Cortez",
+        "--root",
+        "--json",
+      ]);
+      await captureRun([
+        "person",
+        "add",
+        "--dir",
+        dir,
+        "--given",
+        "Padre",
+        "--paterno",
+        "Cortez",
+        "--birth-year",
+        "1960",
+        "--json",
+      ]);
+      await captureRun([
+        "person",
+        "add",
+        "--dir",
+        dir,
+        "--given",
+        "Abuelo",
+        "--paterno",
+        "Cortez",
+        "--birth-year",
+        "1930",
+        "--death-year",
+        "2005",
+        "--json",
+      ]);
+      await captureRun([
+        "person",
+        "add",
+        "--dir",
+        dir,
+        "--given",
+        "Hermana",
+        "--paterno",
+        "Cortez",
+        "--birth-year",
+        "1990",
+        "--json",
+      ]);
+      await captureRun([
+        "source",
+        "add",
+        "--dir",
+        dir,
+        "--title",
+        "Indice civil",
+        "--kind",
+        "indice",
+        "--informant",
+        "Registro Civil",
+        "--act",
+        "Nacimiento 1995",
+        "--json",
+      ]);
+      await captureRun([
+        "source",
+        "add",
+        "--dir",
+        dir,
+        "--title",
+        "FS Tree",
+        "--kind",
+        "arbol",
+        "--informant",
+        "FS",
+        "--act",
+        "Perfil",
+        "--json",
+      ]);
+
+      await captureRun([
+        "edge",
+        "add",
+        "--dir",
+        dir,
+        "--child",
+        "P-001",
+        "--parent",
+        "P-002",
+        "--role",
+        "father",
+        "--source",
+        "S-002",
+        "--states",
+        "directa",
+        "--json",
+      ]);
+      await captureRun([
+        "edge",
+        "add",
+        "--dir",
+        dir,
+        "--child",
+        "P-002",
+        "--parent",
+        "P-003",
+        "--role",
+        "father",
+        "--source",
+        "S-003",
+        "--states",
+        "indirecta",
+        "--json",
+      ]);
+      await captureRun([
+        "edge",
+        "add",
+        "--dir",
+        dir,
+        "--child",
+        "P-004",
+        "--parent",
+        "P-002",
+        "--role",
+        "father",
+        "--source",
+        "S-001",
+        "--states",
+        "directa",
+        "--json",
+      ]);
+
+      // Adding a new source should suggest the actual weakest link (P-002 -> P-003, G0), not P-001 -> P-002
+      const srcFollowup = await captureRun([
+        "source",
+        "add",
+        "--dir",
+        dir,
+        "--title",
+        "Acta abuelo",
+        "--kind",
+        "indice",
+        "--informant",
+        "Registro Civil",
+        "--act",
+        "Defuncion 2005",
+        "--json",
+      ]);
+      expect(srcFollowup.code).toBe(0);
+      const followupNext = JSON.parse(srcFollowup.stdout).nextSteps[0].cmd as string;
+      expect(followupNext).toContain("--child P-002 --parent P-003 --role father --source S-004");
+
+      // tree status must expose directLine stats separately from collateral edges
+      const status = await captureRun(["tree", "status", "--dir", dir, "--json"]);
+      expect(status.code).toBe(0);
+      const stats = JSON.parse(status.stdout).data.stats;
+      expect(stats.edgesCount).toBe(3);
+      expect(stats.documentedPct).toBe(33);
+      expect(stats.directLine.ancestorsCount).toBe(2);
+      expect(stats.directLine.edgesCount).toBe(2);
+      expect(stats.directLine.documentedPct).toBe(50);
+      expect(stats.directLine.byGrade.G2).toBe(1);
+      expect(stats.directLine.byGrade.G0).toBe(1);
+      expect(stats.directLine.byGrade.G1).toBe(0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });
