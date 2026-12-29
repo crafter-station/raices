@@ -536,6 +536,11 @@ export const COMMAND_SCHEMAS: readonly CommandSchemaEntry[] = [
         required: true,
         description: "Dominio del portal (ej. familysearch.org).",
       },
+      scope: {
+        type: "string",
+        description:
+          "Sub-ámbito opcional del portal con cuota independiente (ej. full-text, records).",
+      },
       action: {
         type: "string",
         required: true,
@@ -548,6 +553,7 @@ export const COMMAND_SCHEMAS: readonly CommandSchemaEntry[] = [
     },
     output: {
       host: "string",
+      scope: "string",
       allowed: "boolean",
       state: "PaceState",
     },
