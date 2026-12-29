@@ -627,6 +627,45 @@ describe("contract & schema parity", () => {
     }
   });
 
+  test("catalog covers Lucanas/Laramate, Palpa and Yauyos without leaking Palpa into Huancavelica", async () => {
+    for (const [place, expectedId] of [
+      ["Laramate", "pe-ayacucho-lucanas-parinacochas"],
+      ["Palpa", "pe-ica-palpa-parroquial"],
+      ["Chocos", "pe-lima-yauyos-parroquial"],
+    ] as const) {
+      const cat = await captureRun([
+        "catalog",
+        "check",
+        "--country",
+        "PE",
+        "--place",
+        place,
+        "--years",
+        "1850:1930",
+        "--json",
+      ]);
+      expect(cat.code).toBe(0);
+      const ids = JSON.parse(cat.stdout).data.items.map((x: { id: string }) => x.id);
+      expect(ids).toContain(expectedId);
+    }
+
+    const hvca = await captureRun([
+      "catalog",
+      "check",
+      "--country",
+      "PE",
+      "--place",
+      "Huancavelica",
+      "--years",
+      "1800:1850",
+      "--json",
+    ]);
+    expect(hvca.code).toBe(0);
+    const hvcaIds = JSON.parse(hvca.stdout).data.items.map((x: { id: string }) => x.id);
+    expect(hvcaIds).not.toContain("pe-ica-palpa-parroquial");
+    expect(hvcaIds).toContain("pe-sierra-sur-rural-parroquial");
+  });
+
   test("source add nextSteps resolves real gaps/weakestLink and tree status separates directLine stats from collaterals", async () => {
     const dir = mkdtempSync(join(tmpdir(), "raices-directline-"));
     try {

@@ -24,6 +24,13 @@ export const LATAM_CATALOG: readonly CatalogEntry[] = [
       "chanchamayo",
       "cajamarca",
       "ayacucho",
+      "lucanas",
+      "laramate",
+      "puquio",
+      "parinacochas",
+      "coracora",
+      "pauza",
+      "pausa",
       "apurimac",
       "abancay",
       "huancavelica",
@@ -33,6 +40,11 @@ export const LATAM_CATALOG: readonly CatalogEntry[] = [
       "pasco",
       "cerro de pasco",
       "ica",
+      "palpa",
+      "nazca",
+      "nasca",
+      "yauyos",
+      "chocos",
       "tacna",
       "moquegua",
       "puno",
@@ -156,6 +168,96 @@ export const LATAM_CATALOG: readonly CatalogEntry[] = [
     accessNotes:
       "Cobertura PARCIAL: algunos registros civiles municipales sufrieron perdidas en los anos 80, mientras otros tienen indices parciales en FamilySearch. Complementar con SUNARP (sucesiones), parroquias y El Peruano.",
     reviewedAt: "2026-12-27",
+  },
+  {
+    id: "pe-ayacucho-lucanas-parinacochas",
+    country: "PE",
+    maturity: "probado",
+    region: "Ayacucho Sur: Lucanas, Laramate y Parinacochas (Parroquial y Civil)",
+    places: [
+      "lucanas",
+      "laramate",
+      "otoca",
+      "puquio",
+      "chipao",
+      "san pedro de palco",
+      "parinacochas",
+      "coracora",
+      "pauza",
+      "pausa",
+      "lampa",
+      "pacapausa",
+      "paucar del sara sara",
+    ],
+    eventTypes: ["bautismo", "matrimonio", "defuncion", "civil"],
+    yearsFrom: 1730,
+    yearsTo: 2000,
+    status: "restricted",
+    repository:
+      "FamilySearch Explore Images (duplicados parciales) + Archivo Arzobispal de Ayacucho (AAAy) + OREC municipales + Centro de FamilySearch",
+    parishMatrix:
+      "Laramate (parroquia Ntra. Sra. de la Asuncion, anexos Ocana/Llauta/Carhuacucho/Huac-Huas) y Otoca (anexos Uruisa/Palco) pertenecen a la Vicaria de Lucanas (AAAy). Muchos migrantes de Laramate/Lucanas asentaron actos en la parroquia costera vecina San Cristobal de Palpa (koha:328637).",
+    accessNotes:
+      "0 libros parroquiales de Laramate, Lucanas o Parinacochas en el Catalogo de FamilySearch. Indices civiles post-1903 (Peru, Ayacucho, Civil Registration, 1903-2000) devuelven HTTP 451 online y requieren Centro de FamilySearch. Explore Images conserva duplicados abiertos de defunciones (ej. DGS 105838566 Laramate 1991-1997 con padres/declarantes censurados post-1970, DGS 105838512 San Pedro de Palco 1965-1970). OREC Laramate continua rectificando actas de nacimiento (verificado 2026 en El Peruano).",
+    termsUrl: "https://www.familysearch.org/en/legal/terms",
+    reviewedAt: "2026-12-28",
+  },
+  {
+    id: "pe-ica-palpa-parroquial",
+    country: "PE",
+    maturity: "probado",
+    region: "Palpa y Nazca, Ica (Parroquial historico abierto 1757-1933)",
+    places: [
+      "palpa",
+      "san cristobal de palpa",
+      "llipata",
+      "rio grande",
+      "tibillo",
+      "nazca",
+      "nasca",
+      "el ingenio",
+      "ica",
+    ],
+    eventTypes: ["bautismo", "matrimonio", "defuncion"],
+    yearsFrom: 1757,
+    yearsTo: 1933,
+    status: "available",
+    repository:
+      "FamilySearch (Iglesia Catolica San Cristobal de Palpa koha:328637 y Santiago Apostol de Nazca, collectionId=1877097)",
+    parishMatrix:
+      "San Cristobal de Palpa fue parroquia receptora natural del corredor serrano de Lucanas (Laramate, Llauta, Huac-Huas, Otoca); sus partidas suelen consignar explicitamente 'natural de Laramate' o 'natural de Cangallo'.",
+    accessNotes:
+      "9 microfilms abiertos y sin censura en koha:328637 (1757-1933): Defunciones (DGS 004773416, 004773542, 004773543) estan indexadas por nombre en collectionId=1877097; Bautismos (DGS 004004032, 004004031, 004015899, 004773307, 004773308) y Matrimonios (DGS 004773309) estan abiertos sin indice nominal ni OCR de Texto Completo.",
+    termsUrl: "https://www.familysearch.org/en/legal/terms",
+    reviewedAt: "2026-12-28",
+  },
+  {
+    id: "pe-lima-yauyos-parroquial",
+    country: "PE",
+    maturity: "probado",
+    region: "Yauyos Sur, Lima (Chocos, Vinac y matriz San Martin de Chavin)",
+    places: [
+      "yauyos",
+      "chocos",
+      "san cristobal de chocos",
+      "vinac",
+      "huangascar",
+      "chavin",
+      "san martin de chavin",
+      "apuri",
+    ],
+    eventTypes: ["bautismo", "matrimonio", "defuncion"],
+    yearsFrom: 1800,
+    yearsTo: 1935,
+    status: "available",
+    repository:
+      "FamilySearch (San Martin de Chavin koha:109906, DGS 004004024/004004025; Vinac DGS 105889418) + Archivo Prelaticio de Yauyos (Canete)",
+    parishMatrix:
+      "Antes de febrero de 1921, San Cristobal de Chocos se asentaba en la parroquia matriz de San Martin de Chavin (Chincha/Yauyos), no en Santiago de Vinac.",
+    accessNotes:
+      "DGS 004004024 (Bautismos 1902-1921 y Matrimonios 1831-1932) y DGS 004004025 (Bautismos 1832-1902) estan 100% abiertos online y permiten llegar a inicios del siglo XIX en tinta original.",
+    termsUrl: "https://www.familysearch.org/en/legal/terms",
+    reviewedAt: "2026-12-28",
   },
   {
     id: "pe-junin-tarma-parroquial",
@@ -381,6 +483,17 @@ function normalizeText(value: string): string {
     .trim();
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function containsWholePhrase(text: string, phrase: string): boolean {
+  if (!text || !phrase) return false;
+  if (text === phrase) return true;
+  const re = new RegExp(`(?:^|[^a-z0-9])${escapeRegExp(phrase)}(?:$|[^a-z0-9])`);
+  return re.test(text);
+}
+
 export function queryCatalog(filter: {
   country?: CountryCode;
   place?: string;
@@ -405,7 +518,9 @@ export function queryCatalog(filter: {
     if (!matchesTimeAndEvent(entry)) return false;
     if (placeNorm) {
       const haystack = [entry.region, ...entry.places].map(normalizeText);
-      const hit = haystack.some((h) => h.includes(placeNorm) || placeNorm.includes(h));
+      const hit = haystack.some(
+        (h) => containsWholePhrase(h, placeNorm) || containsWholePhrase(placeNorm, h),
+      );
       if (!hit) return false;
     }
     return true;
