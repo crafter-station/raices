@@ -195,6 +195,16 @@ export function asStringArray(val: unknown): string[] {
   return [];
 }
 
+export function asRepeatedStringArray(val: unknown): string[] {
+  if (val === undefined || val === null) return [];
+  if (Array.isArray(val)) return val.map((x) => String(x).trim()).filter(Boolean);
+  if (typeof val === "string") {
+    const trimmed = val.trim();
+    return trimmed ? [trimmed] : [];
+  }
+  return [];
+}
+
 export function asNumber(val: unknown, fieldName: string): number | undefined {
   if (val === undefined || val === null || val === "") return undefined;
   const n = typeof val === "number" ? val : Number(String(val));

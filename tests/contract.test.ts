@@ -401,4 +401,108 @@ describe("contract & schema parity", () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  test("edge add --conflict preserves commas inside prose sentences and supports repeatable --conflict", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "raices-conflict-comma-"));
+    try {
+      await captureRun(["tree", "init", "--dir", dir, "--json"]);
+      await captureRun([
+        "person",
+        "add",
+        "--dir",
+        dir,
+        "--given",
+        "Felisa",
+        "--paterno",
+        "Gallegos",
+        "--materno",
+        "Pillaca",
+        "--death-year",
+        "1999",
+        "--json",
+      ]);
+      await captureRun([
+        "person",
+        "add",
+        "--dir",
+        dir,
+        "--given",
+        "Nicanor",
+        "--paterno",
+        "Godos",
+        "--living=false",
+        "--json",
+      ]);
+      await captureRun([
+        "source",
+        "add",
+        "--dir",
+        dir,
+        "--title",
+        "Testimonio",
+        "--kind",
+        "oral",
+        "--informant",
+        "Familia",
+        "--act",
+        "Entrevista",
+        "--json",
+      ]);
+
+      const one = await captureRun([
+        "edge",
+        "add",
+        "--dir",
+        dir,
+        "--child",
+        "P-001",
+        "--parent",
+        "P-002",
+        "--role",
+        "father",
+        "--source",
+        "S-001",
+        "--states",
+        "directa",
+        "--conflict",
+        "Tradicion oral reporta Nicanor, mientras en Laramate figura Saturnino; pendiente acta.",
+        "--json",
+      ]);
+      expect(one.code).toBe(0);
+      const edge1 = JSON.parse(one.stdout).data.edge;
+      expect(edge1.conflicts.length).toBe(1);
+      expect(edge1.conflicts[0].description).toBe(
+        "Tradicion oral reporta Nicanor, mientras en Laramate figura Saturnino; pendiente acta.",
+      );
+
+      const two = await captureRun([
+        "edge",
+        "add",
+        "--dir",
+        dir,
+        "--child",
+        "P-001",
+        "--parent",
+        "P-002",
+        "--role",
+        "father",
+        "--source",
+        "S-001",
+        "--states",
+        "directa",
+        "--conflict",
+        "Conflicto A, con coma",
+        "--conflict",
+        "Conflicto B, tambien con coma",
+        "--json",
+      ]);
+      expect(two.code).toBe(0);
+      const edge2 = JSON.parse(two.stdout).data.edge;
+      expect(edge2.conflicts.length).toBe(3);
+      expect(edge2.conflicts[1].description).toBe("Conflicto A, con coma");
+      expect(edge2.conflicts[2].description).toBe("Conflicto B, tambien con coma");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });
