@@ -263,6 +263,15 @@ const isDirectRun =
     process.argv[1].endsWith("raices"));
 
 if (isDirectRun) {
+  const handleBrokenPipe = (err: NodeJS.ErrnoException): void => {
+    if (err.code === "EPIPE") {
+      process.exit(0);
+    }
+    throw err;
+  };
+  process.stdout.on("error", handleBrokenPipe);
+  process.stderr.on("error", handleBrokenPipe);
+
   runCli().then((code) => {
     if (code !== 0) process.exitCode = code;
   });
