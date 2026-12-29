@@ -72,6 +72,7 @@ export function checkEdgeChronology(
   if (cBirth !== undefined && pBirth !== undefined) {
     const age = cBirth - pBirth;
     const maxAge = role === "mother" ? 55 : 90;
+    const warnHighAge = role === "mother" ? 45 : 55;
     if (age < 12 - slack) {
       impossible.push(
         `Edad imposible: ${parent.id} tendría ${age} años al nacer ${child.id} (${pBirth} -> ${cBirth}).`,
@@ -83,6 +84,10 @@ export function checkEdgeChronology(
     } else if (age > maxAge + slack) {
       impossible.push(
         `Edad fuera de rango biológico: ${parent.id} (${role}) tendría ${age} años al nacer ${child.id}.`,
+      );
+    } else if (age >= warnHighAge) {
+      warnings.push(
+        `Tensión cronológica: ${parent.id} (${role}) tendría ${age} años al nacer ${child.id} (${pBirth} -> ${cBirth}); revisar homónimo o edad declarada antes de promover.`,
       );
     }
   }
@@ -167,8 +172,20 @@ export function computeEdgeGrade(
 
     if (src.kind === "oral") {
       hasOral = true;
+      if (ev.statesParentage === "indirecta") {
+        reasons.push(
+          `Fuente oral ${src.id} declara filiación de forma indirecta (requiere confirmación directa o partida).`,
+        );
+      }
     } else if (src.kind === "indice" || src.kind === "aviso_oficial") {
-      hasIndexOrGazette = true;
+      if (ev.statesParentage === "directa") {
+        hasIndexOrGazette = true;
+      } else {
+        hasOral = true;
+        reasons.push(
+          `Fuente ${src.id} (${src.kind}) solo infiere filiación indirecta (tope G1 hasta declarar filiación directa).`,
+        );
+      }
     } else if (src.kind === "imagen") {
       if (isValidDirectImageSource(src) && ev.statesParentage === "directa") {
         hasReadImageDirect = true;

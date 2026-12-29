@@ -597,4 +597,263 @@ describe("epistemic G0..G4 engine, anti-tamper and hard invariants", () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  test("indirecta caps indice/aviso_oficial at G1 and records explicit reason on oral indirecta", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "raices-indirecta-"));
+    try {
+      await runJson(["tree", "init", "--dir", dir]);
+      await runJson([
+        "person",
+        "add",
+        "--dir",
+        dir,
+        "--given",
+        "Antonia",
+        "--paterno",
+        "Ordonez",
+        "--materno",
+        "Bartola",
+        "--root",
+      ]);
+      await runJson([
+        "person",
+        "add",
+        "--dir",
+        dir,
+        "--given",
+        "Manuel",
+        "--paterno",
+        "Ordonez",
+        "--materno",
+        "Puchoc",
+        "--birth-year",
+        "1910",
+        "--death-year",
+        "1984",
+      ]);
+      await runJson([
+        "source",
+        "add",
+        "--dir",
+        dir,
+        "--title",
+        "Indice hermano",
+        "--kind",
+        "indice",
+        "--informant",
+        "Registro Civil",
+        "--act",
+        "Nacimiento hermano 1949",
+      ]);
+      await runJson([
+        "source",
+        "add",
+        "--dir",
+        dir,
+        "--title",
+        "Testimonio oral colateral",
+        "--kind",
+        "oral",
+        "--informant",
+        "Nieta",
+        "--act",
+        "WhatsApp 2026",
+      ]);
+
+      const idxInd = await runJson([
+        "edge",
+        "add",
+        "--dir",
+        dir,
+        "--child",
+        "P-001",
+        "--parent",
+        "P-002",
+        "--role",
+        "father",
+        "--source",
+        "S-001",
+        "--states",
+        "indirecta",
+      ]);
+      expect(idxInd.code).toBe(0);
+      const edgeInd = (idxInd.body.data as { edge: { grade: string; gradeReasons: string[] } })
+        .edge;
+      expect(edgeInd.grade).toBe("G1");
+      expect(edgeInd.gradeReasons.some((r) => r.includes("indirecta"))).toBe(true);
+
+      const oralInd = await runJson([
+        "edge",
+        "add",
+        "--dir",
+        dir,
+        "--child",
+        "P-001",
+        "--parent",
+        "P-002",
+        "--role",
+        "father",
+        "--source",
+        "S-002",
+        "--states",
+        "indirecta",
+      ]);
+      expect(oralInd.code).toBe(0);
+      const edgeOral = (oralInd.body.data as { edge: { grade: string; gradeReasons: string[] } })
+        .edge;
+      expect(edgeOral.grade).toBe("G1");
+      expect(edgeOral.gradeReasons.some((r) => r.includes("Fuente oral S-002"))).toBe(true);
+
+      // Upgrading S-001 to directa promotes the edge to G2
+      const idxDir = await runJson([
+        "edge",
+        "add",
+        "--dir",
+        dir,
+        "--child",
+        "P-001",
+        "--parent",
+        "P-002",
+        "--role",
+        "father",
+        "--source",
+        "S-001",
+        "--states",
+        "directa",
+      ]);
+      expect((idxDir.body.data as { edge: { grade: string } }).edge.grade).toBe("G2");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("extreme longevity (>100y) and high parental age (father >=55 / mother >=45) emit chronologyWarnings without blocking", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "raices-chrono-warn-"));
+    try {
+      await runJson(["tree", "init", "--dir", dir]);
+      await runJson([
+        "person",
+        "add",
+        "--dir",
+        dir,
+        "--given",
+        "Manuela",
+        "--paterno",
+        "Puchoc",
+        "--birth-year",
+        "1888",
+        "--birth-approx",
+        "--living=false",
+        "--root",
+      ]);
+      await runJson([
+        "person",
+        "add",
+        "--dir",
+        dir,
+        "--given",
+        "Maximiliano",
+        "--paterno",
+        "Puchoc",
+        "--materno",
+        "Amaya",
+        "--birth-year",
+        "1828",
+        "--birth-approx",
+        "--death-year",
+        "1933",
+      ]);
+      await runJson([
+        "person",
+        "add",
+        "--dir",
+        dir,
+        "--given",
+        "Fermina",
+        "--paterno",
+        "Samaniego",
+        "--birth-year",
+        "1842",
+        "--living=false",
+      ]);
+      await runJson([
+        "source",
+        "add",
+        "--dir",
+        dir,
+        "--title",
+        "Indice civil",
+        "--kind",
+        "indice",
+        "--informant",
+        "Registro Civil",
+        "--act",
+        "Defuncion 1933",
+      ]);
+
+      const fatherEdge = await runJson([
+        "edge",
+        "add",
+        "--dir",
+        dir,
+        "--child",
+        "P-001",
+        "--parent",
+        "P-002",
+        "--role",
+        "father",
+        "--source",
+        "S-001",
+        "--states",
+        "directa",
+      ]);
+      expect(fatherEdge.code).toBe(0);
+      expect(
+        (fatherEdge.body.data as { edge: { gradeReasons: string[] } }).edge.gradeReasons.some((r) =>
+          r.includes("60 años"),
+        ),
+      ).toBe(true);
+
+      const motherEdge = await runJson([
+        "edge",
+        "add",
+        "--dir",
+        dir,
+        "--child",
+        "P-001",
+        "--parent",
+        "P-003",
+        "--role",
+        "mother",
+        "--source",
+        "S-001",
+        "--states",
+        "directa",
+      ]);
+      expect(motherEdge.code).toBe(0);
+      expect(
+        (motherEdge.body.data as { edge: { gradeReasons: string[] } }).edge.gradeReasons.some((r) =>
+          r.includes("46 años"),
+        ),
+      ).toBe(true);
+
+      const audit = await runJson(["tree", "audit", "--dir", dir]);
+      expect(audit.code).toBe(0);
+      const report = audit.body.data as {
+        passed: boolean;
+        chronologyErrors: string[];
+        chronologyWarnings: string[];
+      };
+      expect(report.passed).toBe(true);
+      expect(report.chronologyErrors.length).toBe(0);
+      expect(report.chronologyWarnings.some((w) => w.includes("Longevidad extrema"))).toBe(true);
+      expect(report.chronologyWarnings.some((w) => w.includes("60 años"))).toBe(true);
+      expect(report.chronologyWarnings.some((w) => w.includes("46 años"))).toBe(true);
+
+      const strictAudit = await runJson(["tree", "audit", "--dir", dir, "--strict"]);
+      expect(strictAudit.code).toBe(2);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });
