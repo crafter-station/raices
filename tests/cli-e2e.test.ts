@@ -82,4 +82,13 @@ describe("compiled Node artifact (dist/cli.js) end-to-end", () => {
       rmSync(tmp, { recursive: true, force: true });
     }
   });
+
+  test("handles broken stdout pipe (EPIPE) cleanly without Node stack trace", () => {
+    const res = spawnSync("sh", ["-c", `node "${CLI_DIST}" schema --json | head -n 1`], {
+      encoding: "utf8",
+    });
+    expect(res.status).toBe(0);
+    expect(res.stderr).not.toContain("EPIPE");
+    expect(res.stderr).not.toContain("Unhandled 'error' event");
+  });
 });
