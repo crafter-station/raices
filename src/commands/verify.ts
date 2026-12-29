@@ -188,12 +188,25 @@ function handleBlind(args: ParsedArgs, outOpts: OutputOptions): number {
 
   const safeDir = sanitizeNextStepArg(dir);
   const firstSid = sanitizeNextStepArg(sourceIds[0] ?? "S-001");
-  const nextSteps: NextStep[] = [
-    {
-      cmd: `raices verify record --dir ${safeDir} --child P-001 --parent P-002 --source ${firstSid} --author-model google/gemini-4-neon --reader-model anthropic/claude-opus-5.6 --reading "<transcripcion>" --verdict agrees`,
-      why: "Registrar el veredicto del modelo de otra familia tras la lectura ciega",
-    },
-  ];
+  const linkedEdges = Object.values(archive.edges).filter((e) =>
+    e.evidence.some((ev) => sourceIds.includes(ev.sourceId)),
+  );
+  const nextSteps: NextStep[] =
+    linkedEdges.length > 0
+      ? linkedEdges.slice(0, 2).map((edge) => {
+          const matchingSid =
+            edge.evidence.find((ev) => sourceIds.includes(ev.sourceId))?.sourceId ?? firstSid;
+          return {
+            cmd: `raices verify record --dir ${safeDir} --child ${sanitizeNextStepArg(edge.childId)} --parent ${sanitizeNextStepArg(edge.parentId)} --source ${sanitizeNextStepArg(matchingSid)} --author-model <author-provider/model> --reader-model <other-provider/model> --reading "<transcripcion>" --verdict agrees`,
+            why: `Registrar el veredicto de otra familia para ${edge.id} (${edge.childId} -> ${edge.parentId})`,
+          };
+        })
+      : [
+          {
+            cmd: `raices verify record --dir ${safeDir} --child <CHILD_ID> --parent <PARENT_ID> --source ${firstSid} --author-model <author-provider/model> --reader-model <other-provider/model> --reading "<transcripcion>" --verdict agrees`,
+            why: "Registrar el veredicto del modelo de otra familia tras la lectura ciega",
+          },
+        ];
 
   emitSuccess(
     { outDir, keyPath, files, readerPrompt, metadataStripped: true, dryRun },

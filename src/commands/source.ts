@@ -1,6 +1,7 @@
 import type { ParsedArgs } from "../cli/foundation/argv.js";
 import { AppError } from "../cli/foundation/error-map.js";
 import { bold, muted, ok, warn } from "../cli/platform/style.js";
+import { auditArchive } from "../core/dag-checker.js";
 import { emitSuccess, type OutputOptions } from "../core/envelope.js";
 import { deriveIndependenceGroup } from "../core/grade.js";
 import {
@@ -213,16 +214,38 @@ function handleAdd(args: ParsedArgs, outOpts: OutputOptions): number {
       });
     }
 
-    return { source, piiRedacted: shouldRedact, revision: archive.config.revision };
+    const audit = auditArchive(archive);
+    return {
+      source,
+      piiRedacted: shouldRedact,
+      revision: archive.config.revision,
+      weakestLink: audit.weakestLink,
+      firstGap: audit.missingParents[0],
+    };
   });
 
   const safeDir = sanitizeNextStepArg(dir);
-  const nextSteps: NextStep[] = [
-    {
-      cmd: `raices edge add --dir ${safeDir} --child P-001 --parent P-002 --role father --source ${result.source.id} --states directa`,
+  const sid = sanitizeNextStepArg(result.source.id);
+  const nextSteps: NextStep[] = [];
+  if (result.weakestLink) {
+    const w = result.weakestLink;
+    nextSteps.push({
+      cmd: `raices edge add --dir ${safeDir} --child ${sanitizeNextStepArg(w.childId)} --parent ${sanitizeNextStepArg(w.parentId)} --role ${w.role} --source ${sid} --states directa`,
+      why: `Reforzar el eslabón más débil (${w.edgeId}, ${w.grade}) con ${result.source.id}`,
+    });
+  } else if (result.firstGap) {
+    const gap = result.firstGap;
+    const role = gap.missingRoles[0] ?? "father";
+    nextSteps.push({
+      cmd: `raices edge add --dir ${safeDir} --child ${sanitizeNextStepArg(gap.personId)} --parent <PARENT_ID> --role ${role} --source ${sid} --states directa`,
+      why: `Vincular ${role} faltante de ${gap.personId} con ${result.source.id}`,
+    });
+  } else {
+    nextSteps.push({
+      cmd: `raices edge add --dir ${safeDir} --child <CHILD_ID> --parent <PARENT_ID> --role father --source ${sid} --states directa`,
       why: `Vincular una arista hijo -> padre respaldada por ${result.source.id}`,
-    },
-  ];
+    });
+  }
   if (result.source.kind === "imagen") {
     nextSteps.push({
       cmd: `raices verify blind --dir ${safeDir} --source ${result.source.id} --out /tmp/raices-blind`,
