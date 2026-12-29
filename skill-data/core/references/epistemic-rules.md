@@ -5,10 +5,10 @@ En `raices`, el campo `verified` no existe. El CLI calcula el grado de cada aris
 | Grado | Que demuestra |
 | :---: | :--- |
 | **G0** | Hipotesis, pista o arbol colaborativo sin fuentes propias (aporta 0 grupos de independencia). |
-| **G1** | Testimonio oral identificado (familiar vivo, entrevista). Valioso, pero no sustituye una partida. |
-| **G2** | Indice registral o aviso oficial (`El Peruano`, Boletin Oficial, indice de FamilySearch) sin lectura visual del acta original. |
+| **G1** | Testimonio oral identificado (familiar vivo, entrevista), o indice/aviso oficial que solo infiere filiacion de forma indirecta (`--states indirecta`). Valioso, pero no sustituye una partida directa. |
+| **G2** | Indice registral o aviso oficial (`El Peruano`, Boletin Oficial, indice de FamilySearch) con declaracion directa (`--states directa`) sin lectura visual del acta original, o imagen escaneada incompleta/indirecta. |
 | **G3** | Imagen original escaneada y leida visualmente (`--kind imagen` con `--file` verificada por magic bytes + SHA-256 + `--folio` + `--quote` literal) que declara la filiacion de forma directa. |
-| **G4** | `G3` + al menos **2 `independence_group` distintos** + **lectura ciega cross-family** con veredicto `agrees` + **control de homonimos/rivales `ok`** + **0 conflictos abiertos** (incluyendo tensiones de edad). |
+| **G4** | `G3` + al menos **2 `independence_group` distintos** + **lectura ciega cross-family** con veredicto `agrees` + **control de homonimos/rivales `ok`** + **0 conflictos abiertos** (incluyendo tensiones de edad: progenitor `<15` anos, padre `>=55`, madre `>=45` o longevidad `>100` anos). |
 
 ## Grupo de independencia (`independence_group`)
 Se define por **informante + acto de origen**, nunca por URL ni por sitio web:
