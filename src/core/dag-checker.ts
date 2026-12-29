@@ -116,12 +116,16 @@ export function auditArchive(
         chronologyErrors.push(
           `${p.id} (${formatPersonName(p, vault)}) vivió ${d - b} años (${b}-${d}).`,
         );
+      } else if (d - b > 100) {
+        chronologyWarnings.push(
+          `Longevidad extrema: ${p.id} (${formatPersonName(p, vault)}) figura con ${d - b} años (${b}-${d}); verificar edad declarada en el acta original.`,
+        );
       }
     }
   }
 
   for (const e of edges) {
-    const c = checkEdgeChronology(persons[e.childId], persons[e.parentId], e.role);
+    const c = checkEdgeChronology(persons[e.childId], persons[e.parentId], e.role, vault);
     chronologyErrors.push(...c.impossible);
     chronologyWarnings.push(...c.warnings);
   }
