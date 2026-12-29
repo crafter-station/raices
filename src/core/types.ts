@@ -175,6 +175,7 @@ export type PageReadEntry = {
 
 export type PaceState = {
   host: string;
+  scope?: string;
   lastAt: number;
   closedUntil: number;
   refusals: number;

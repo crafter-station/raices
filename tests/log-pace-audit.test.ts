@@ -96,7 +96,7 @@ describe("research log, pace circuit-breaker, LATAM catalog and two-phase audit"
     try {
       await runJson(["tree", "init", "--dir", dir]);
 
-      // dry-run refused must NOT close the host
+      // dry-run refused succeeds (exit 0) and must NOT close the host
       const dryRef = await runJson([
         "log",
         "pace",
@@ -110,7 +110,8 @@ describe("research log, pace circuit-breaker, LATAM catalog and two-phase audit"
         "503",
         "--dry-run",
       ]);
-      expect(dryRef.code).toBe(2);
+      expect(dryRef.code).toBe(0);
+      expect((dryRef.body.data as { allowed: boolean }).allowed).toBe(false);
       const stillOpen = await runJson([
         "log",
         "pace",
@@ -123,7 +124,7 @@ describe("research log, pace circuit-breaker, LATAM catalog and two-phase audit"
       ]);
       expect(stillOpen.code).toBe(0);
 
-      // real refusal on www.familysearch.org closes familysearch.org too
+      // real refusal on www.familysearch.org returns exit 0 (recorded) and closes familysearch.org for status/check (exit 2)
       const r1 = await runJson([
         "log",
         "pace",
@@ -136,7 +137,8 @@ describe("research log, pace circuit-breaker, LATAM catalog and two-phase audit"
         "--why",
         "503",
       ]);
-      expect(r1.code).toBe(2);
+      expect(r1.code).toBe(0);
+      expect((r1.body.data as { allowed: boolean }).allowed).toBe(false);
       const st = await runJson([
         "log",
         "pace",
@@ -163,6 +165,111 @@ describe("research log, pace circuit-breaker, LATAM catalog and two-phase audit"
       ]);
       expect(clr.code).toBe(2);
       expect((clr.body.error as { code: string }).code).toBe("TTY_CONSENT_REQUIRED");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("log pace --scope isolates sub-service rate limits (e.g. full-text vs records)", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "raices-pace-scope-"));
+    try {
+      await runJson(["tree", "init", "--dir", dir]);
+
+      const ref1 = await runJson([
+        "log",
+        "pace",
+        "--dir",
+        dir,
+        "--host",
+        "familysearch.org",
+        "--scope",
+        "full-text",
+        "--action",
+        "refused",
+        "--why",
+        "HTTP 503",
+      ]);
+      expect(ref1.code).toBe(0);
+      expect((ref1.body.data as { scope: string; allowed: boolean }).scope).toBe("full-text");
+      expect((ref1.body.data as { allowed: boolean }).allowed).toBe(false);
+
+      const ref2 = await runJson([
+        "log",
+        "pace",
+        "--dir",
+        dir,
+        "--host",
+        "familysearch.org",
+        "--scope",
+        "full-text",
+        "--action",
+        "refused",
+        "--why",
+        "HTTP 429",
+      ]);
+      expect(ref2.code).toBe(0);
+
+      const ftStatus = await runJson([
+        "log",
+        "pace",
+        "--dir",
+        dir,
+        "--host",
+        "familysearch.org",
+        "--scope",
+        "full-text",
+        "--action",
+        "check",
+      ]);
+      expect(ftStatus.code).toBe(2);
+      expect((ftStatus.body.data as { allowed: boolean }).allowed).toBe(false);
+
+      // Scoped full-text lockout must NOT block records or unscoped default host
+      const recCheck = await runJson([
+        "log",
+        "pace",
+        "--dir",
+        dir,
+        "--host",
+        "familysearch.org",
+        "--scope",
+        "records",
+        "--action",
+        "check",
+      ]);
+      expect(recCheck.code).toBe(0);
+      expect((recCheck.body.data as { allowed: boolean; scope: string }).allowed).toBe(true);
+      expect((recCheck.body.data as { scope: string }).scope).toBe("records");
+
+      const defaultStatus = await runJson([
+        "log",
+        "pace",
+        "--dir",
+        dir,
+        "--host",
+        "familysearch.org",
+        "--action",
+        "status",
+      ]);
+      expect(defaultStatus.code).toBe(0);
+      expect((defaultStatus.body.data as { allowed: boolean; scope: string }).scope).toBe(
+        "default",
+      );
+
+      const clrScoped = await runJson([
+        "log",
+        "pace",
+        "--dir",
+        dir,
+        "--host",
+        "familysearch.org",
+        "--scope",
+        "full-text",
+        "--action",
+        "clear",
+      ]);
+      expect(clrScoped.code).toBe(2);
+      expect((clrScoped.body.error as { hint: string }).hint).toContain("--scope full-text");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

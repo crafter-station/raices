@@ -12,6 +12,7 @@ import {
   appendPageLog,
   appendSearchLog,
   canonicalizeHost,
+  canonicalizeScope,
   loadPaceState,
   readPageLog,
   readSearchLog,
@@ -248,6 +249,7 @@ function handleRead(args: ParsedArgs, outOpts: OutputOptions): number {
 async function handlePace(args: ParsedArgs, outOpts: OutputOptions): Promise<number> {
   validateRequestedFields(outOpts.fields, [
     "host",
+    "scope",
     "allowed",
     "waitMs",
     "state",
@@ -256,12 +258,15 @@ async function handlePace(args: ParsedArgs, outOpts: OutputOptions): Promise<num
   ]);
   const params = mergeParams<{
     host?: string;
+    scope?: string;
     action?: string;
     why?: string;
     gap?: number;
-  }>(args, ["host", "action", "why", "gap"]);
+  }>(args, ["host", "scope", "action", "why", "gap"]);
 
   const host = canonicalizeHost(requireString(params.host, "host", '--host "familysearch.org"'));
+  const scope = canonicalizeScope(asString(params.scope));
+  const targetLabel = scope ? `${host} [${scope}]` : host;
   const action = requireString(
     params.action,
     "action",
@@ -272,19 +277,20 @@ async function handlePace(args: ParsedArgs, outOpts: OutputOptions): Promise<num
   const dir = resolveWorkspaceDir(asString(args.dir));
 
   if (action === "clear" && !dryRun) {
+    const scopeHint = scope ? ` --scope ${scope}` : "";
     const answer = await promptInteractiveConsent(
-      `Confirmación humana para reabrir ${host}. Escribe REABRIR para confirmar: `,
+      `Confirmación humana para reabrir ${targetLabel}. Escribe REABRIR para confirmar: `,
       {
         nonInteractive: Boolean(outOpts.json),
         reason:
           "Reabrir un host bloqueado exige confirmación humana interactiva en una TTY real (sin `--json`).",
-        hint: `Ejecuta \`raices log pace --host ${host} --action clear\` directamente en tu terminal sin \`--json\`.`,
+        hint: `Ejecuta \`raices log pace --host ${host}${scopeHint} --action clear\` directamente en tu terminal sin \`--json\`.`,
       },
     );
     if (answer !== "REABRIR") {
       throw new AppError("CONSENT_DECLINED", {
         name: "ConsentDeclinedError",
-        human: `Reapertura de ${host} cancelada.`,
+        human: `Reapertura de ${targetLabel} cancelada.`,
         hint: "Revisa manualmente el estado del portal antes de reabrirlo.",
         exitCode: 2,
       });
@@ -292,20 +298,29 @@ async function handlePace(args: ParsedArgs, outOpts: OutputOptions): Promise<num
   }
 
   const outcome = withWorkspaceLock(dir, () => {
-    const state = loadPaceState(dir, host);
+    const state = loadPaceState(dir, host, scope);
     const now = Date.now();
 
     if (action === "clear") {
-      const next = { host, lastAt: state.lastAt, closedUntil: 0, refusals: 0, why: "" };
+      const next = scope
+        ? { host, scope, lastAt: state.lastAt, closedUntil: 0, refusals: 0, why: "" }
+        : { host, lastAt: state.lastAt, closedUntil: 0, refusals: 0, why: "" };
       if (!dryRun) savePaceState(dir, next);
-      return { allowed: true, waitMs: 0, state: next, message: `${host} reabierto manualmente.` };
+      return {
+        allowed: true,
+        waitMs: 0,
+        state: next,
+        message: `${targetLabel} reabierto manualmente.`,
+      };
     }
 
     if (action === "refused") {
       const why = stripUnsafeControlChars(requireString(params.why, "why", '--why "429"'));
       const nextRefusals = state.refusals + 1;
       const closedUntil = nextRefusals >= 2 ? Number.MAX_SAFE_INTEGER : now + 20 * 60 * 1000;
-      const next = { host, lastAt: now, closedUntil, refusals: nextRefusals, why };
+      const next = scope
+        ? { host, scope, lastAt: now, closedUntil, refusals: nextRefusals, why }
+        : { host, lastAt: now, closedUntil, refusals: nextRefusals, why };
       if (!dryRun) savePaceState(dir, next);
       return {
         allowed: false,
@@ -313,8 +328,8 @@ async function handlePace(args: ParsedArgs, outOpts: OutputOptions): Promise<num
         state: next,
         message:
           nextRefusals >= 2
-            ? `${host} cerrado indefinidamente tras 2 rechazos (${why}). Requiere revisión humana en terminal.`
-            : `${host} cerrado 20 minutos para todos los agentes (${why}).`,
+            ? `${targetLabel} cerrado indefinidamente tras 2 rechazos (${why}). Requiere revisión humana en terminal.`
+            : `${targetLabel} cerrado 20 minutos para todos los agentes (${why}).`,
       };
     }
 
@@ -324,7 +339,7 @@ async function handlePace(args: ParsedArgs, outOpts: OutputOptions): Promise<num
           allowed: false,
           waitMs: 0,
           state,
-          message: `${host} bloqueado tras ${state.refusals} rechazos (${state.why}). Detén consultas y pide intervención humana.`,
+          message: `${targetLabel} bloqueado tras ${state.refusals} rechazos (${state.why}). Detén consultas y pide intervención humana.`,
         };
       }
       if (state.closedUntil > now) {
@@ -333,12 +348,14 @@ async function handlePace(args: ParsedArgs, outOpts: OutputOptions): Promise<num
           allowed: false,
           waitMs: state.closedUntil - now,
           state,
-          message: `${host} en enfriamiento por ~${remMin} min (${state.why}). Trabaja en fuentes locales u otro portal.`,
+          message: `${targetLabel} en enfriamiento por ~${remMin} min (${state.why}). Trabaja en fuentes locales u otro portal.`,
         };
       }
       const waitMs = Math.max(0, state.lastAt + gapSec * 1000 - now);
       if (action === "check") {
-        const next = { ...state, lastAt: now + waitMs };
+        const next = scope
+          ? { ...state, scope, lastAt: now + waitMs }
+          : { ...state, lastAt: now + waitMs };
         if (!dryRun) savePaceState(dir, next);
         return {
           allowed: true,
@@ -347,10 +364,10 @@ async function handlePace(args: ParsedArgs, outOpts: OutputOptions): Promise<num
           message:
             waitMs > 0
               ? `Turno concedido tras ${Math.ceil(waitMs / 1000)}s.`
-              : `Turno concedido para ${host}.`,
+              : `Turno concedido para ${targetLabel}.`,
         };
       }
-      return { allowed: true, waitMs, state, message: `${host} abierto.` };
+      return { allowed: true, waitMs, state, message: `${targetLabel} abierto.` };
     }
 
     throw new AppError("INVALID_PACE_ACTION", {
@@ -364,6 +381,7 @@ async function handlePace(args: ParsedArgs, outOpts: OutputOptions): Promise<num
   emitSuccess(
     {
       host,
+      scope: scope ?? "default",
       allowed: outcome.allowed,
       waitMs: outcome.waitMs,
       state: outcome.state,
@@ -378,7 +396,10 @@ async function handlePace(args: ParsedArgs, outOpts: OutputOptions): Promise<num
         ? `${warn("[dry-run]")} ${outcome.message}`
         : outcome.allowed
           ? `${ok("✓")} ${outcome.message}`
-          : `${danger("✕")} ${outcome.message}`,
+          : action === "refused"
+            ? `${warn("!")} ${outcome.message}`
+            : `${danger("✕")} ${outcome.message}`,
   );
+  if (action === "refused") return 0;
   return outcome.allowed ? 0 : 2;
 }

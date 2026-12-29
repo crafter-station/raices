@@ -505,24 +505,43 @@ export function canonicalizeHost(rawHost: string): string {
   return stripped || rawHost.trim().toLowerCase();
 }
 
-function paceFile(dir: string, host: string): string {
-  const safe = canonicalizeHost(host).replace(/[^a-z0-9.-]+/g, "_");
-  return join(dir, "research-log", "pace", `${safe}.json`);
+export function canonicalizeScope(rawScope?: string): string | undefined {
+  if (!rawScope) return undefined;
+  const cleaned = rawScope
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .replace(/[^a-z0-9._-]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48);
+  if (!cleaned || cleaned === "default") return undefined;
+  return cleaned;
 }
 
-export function loadPaceState(dir: string, host: string): PaceState {
+function paceFile(dir: string, host: string, scope?: string): string {
+  const safeHost = canonicalizeHost(host).replace(/[^a-z0-9.-]+/g, "_");
+  const safeScope = canonicalizeScope(scope);
+  const name = safeScope ? `${safeHost}--${safeScope}.json` : `${safeHost}.json`;
+  return join(dir, "research-log", "pace", name);
+}
+
+export function loadPaceState(dir: string, host: string, scope?: string): PaceState {
   const canonical = canonicalizeHost(host);
-  const file = paceFile(dir, canonical);
-  if (!existsSync(file)) {
-    return { host: canonical, lastAt: 0, closedUntil: 0, refusals: 0, why: "" };
-  }
+  const canonicalScope = canonicalizeScope(scope);
+  const file = paceFile(dir, canonical, canonicalScope);
+  const base: PaceState = canonicalScope
+    ? { host: canonical, scope: canonicalScope, lastAt: 0, closedUntil: 0, refusals: 0, why: "" }
+    : { host: canonical, lastAt: 0, closedUntil: 0, refusals: 0, why: "" };
+  if (!existsSync(file)) return base;
   try {
-    return JSON.parse(readFileSync(file, "utf8")) as PaceState;
+    const parsed = JSON.parse(readFileSync(file, "utf8")) as PaceState;
+    return canonicalScope ? { ...parsed, host: canonical, scope: canonicalScope } : parsed;
   } catch {
-    return { host: canonical, lastAt: 0, closedUntil: 0, refusals: 0, why: "" };
+    return base;
   }
 }
 
 export function savePaceState(dir: string, state: PaceState): void {
-  atomicWriteJson(paceFile(dir, state.host), state, { mode: 0o644 });
+  atomicWriteJson(paceFile(dir, state.host, state.scope), state, { mode: 0o644 });
 }
